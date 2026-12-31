@@ -1,6 +1,7 @@
 // bat-elements.ts
 import { html } from 'lit';
 import { localize } from '../../../localize/localize';
+import { BatteryIconManager } from '../../../helpers/battery-icon-manager';
 import { Utils } from '../../../helpers/utils';
 import { DataDto, sunsynkPowerFlowCardConfig } from '../../../types';
 import {
@@ -1487,6 +1488,11 @@ export const renderBatteryElements = (
 									<stop offset="100%" stop-color="${batteryColour}" />
 								</linearGradient>
 							</defs>
+							<path
+								fill="${batteryColour}"
+								opacity="0.18"
+								d="${BatteryIconManager.ALL_SECTIONS}"
+							/>
 							<path
 								fill="${config.battery.dynamic_colour
 									? `url(#bLg-bat1)`
