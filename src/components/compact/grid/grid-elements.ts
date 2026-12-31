@@ -5,11 +5,14 @@ import { Utils } from '../../../helpers/utils';
 import { DataDto, sunsynkPowerFlowCardConfig } from '../../../types';
 import { icons } from '../../../helpers/icons';
 import {
+	UnitOfElectricalCurrent,
+	UnitOfElectricPotential,
 	UnitOfPower,
 	validGridConnected,
 	validGridDisconnected,
 } from '../../../const';
 import { createTextWithPopup, renderText } from '../../../helpers/text-utils';
+import { renderPhasePower } from '../../../helpers/render-phase-power';
 import { renderPath } from '../../../helpers/render-path';
 import { renderCircle } from '../../../helpers/render-circle';
 
@@ -76,6 +79,54 @@ const renderGridTotalPower = (
     `;
 };
 
+const GRID_PHASE_Y = [127, 148, 169];
+
+// Per-phase grid voltage and current in the free top left corner
+const renderGridPhases = (data: DataDto, config: sunsynkPowerFlowCardConfig) => {
+	const isSet = (id?: string) => !!id && id !== 'none';
+	const format = (state: string) => {
+		const value = parseFloat(state);
+		return Number.isFinite(value) ? Utils.formatNumberLocale(value, 0) : '–';
+	};
+	const value = (
+		id: string,
+		x: number,
+		y: number,
+		state: string,
+		unit: string,
+		entityId?: string,
+	) =>
+		isSet(entityId)
+			? svg`
+                <a href="#" @click=${(e) => Utils.handlePopup(e, entityId)}>
+                    <text id="${id}" x="${x}" y="${y}" class="st4 right-align"
+                        fill="${data.gridColour}">${format(state)} ${unit}</text>
+                </a>`
+			: '';
+
+	const phases = data.gridPhases;
+	if (
+		!config.show_grid ||
+		!phases.some((p) => isSet(p.voltageId) || isSet(p.currentId))
+	) {
+		return '';
+	}
+
+	const frame = svg`
+        <rect x="5" y="116" width="112" height="64" rx="4.5" ry="4.5" fill="none" stroke="${data.gridColour}"/>
+        <path d="M 13 137.5 H 109 M 13 158.5 H 109" stroke="${data.gridColour}" stroke-opacity="0.35" fill="none"/>`;
+
+	const rows = phases.map((phase, i) =>
+		isSet(phase.voltageId) || isSet(phase.currentId)
+			? svg`
+                <text x="13" y="${GRID_PHASE_Y[i] + 1}" class="st3 left-align st5">${phase.name}</text>
+                ${value(`grid-voltage-${phase.name}`, 66, GRID_PHASE_Y[i], phase.voltage.state, UnitOfElectricPotential.VOLT, phase.voltageId)}
+                ${value(`grid-current-${phase.name}`, 109, GRID_PHASE_Y[i], phase.current.state, UnitOfElectricalCurrent.AMPERE, phase.currentId)}`
+			: '',
+	);
+	return [frame, rows];
+};
+
 export const renderGridElements = (
 	data: DataDto,
 	config: sunsynkPowerFlowCardConfig,
@@ -118,6 +169,7 @@ export const renderGridElements = (
 				pointer-events="all"
 				display="${!config.show_grid ? 'none' : 'inline'}"
 			/>
+			${renderGridPhases(data, config)}
 			${renderText(
 				'daily_grid_buy',
 				5,
@@ -312,42 +364,26 @@ export const renderGridElements = (
 				(e) => Utils.handlePopup(e, config.entities.prepaid_units),
 				true,
 			)}
-			${createTextWithPopup(
-				'grid-power-L1',
-				80,
-				241,
-				three_phase,
-				!config.show_grid ? 'st12' : 'st3 left-align',
-				gridColour,
-				auto_scale
-					? `${Utils.convertValue(data.gridPower, decimalPlaces) || 0}`
-					: `${data.gridPower || 0} ${UnitOfPower.WATT}`,
-				(e) => Utils.handlePopup(e, config.entities.grid_ct_power_172),
-			)}
-			${createTextWithPopup(
-				'grid-power-L2',
-				80,
-				254,
-				!!(three_phase && config.entities?.grid_ct_power_L2),
-				!config.show_grid ? 'st12' : 'st3 left-align',
-				gridColour,
-				auto_scale
-					? `${Utils.convertValue(data.gridPowerL2, decimalPlaces) || 0}`
-					: `${data.gridPowerL2 || 0} ${UnitOfPower.WATT}`,
-				(e) => Utils.handlePopup(e, config.entities.grid_ct_power_L2),
-			)}
-			${createTextWithPopup(
-				'grid-power-L3',
-				80,
-				267,
-				!!(three_phase && config.entities?.grid_ct_power_L3),
-				!config.show_grid ? 'st12' : 'st3 left-align',
-				gridColour,
-				auto_scale
-					? `${Utils.convertValue(data.gridPowerL3, decimalPlaces) || 0}`
-					: `${data.gridPowerL3 || 0} ${UnitOfPower.WATT}`,
-				(e) => Utils.handlePopup(e, config.entities.grid_ct_power_L3),
-			)}
+			${config.show_grid && three_phase
+				? [
+						[data.gridPower, config.entities.grid_ct_power_172],
+						[data.gridPowerL2, config.entities.grid_ct_power_L2],
+						[data.gridPowerL3, config.entities.grid_ct_power_L3],
+					].map(([power, entityId], i) =>
+						entityId
+							? renderPhasePower(
+									'grid-power',
+									106,
+									i,
+									power,
+									gridColour,
+									auto_scale,
+									decimalPlaces,
+									entityId as string,
+								)
+							: '',
+					)
+				: ''}
 		</svg>
 	`;
 };

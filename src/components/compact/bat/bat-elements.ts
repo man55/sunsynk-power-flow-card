@@ -1,6 +1,7 @@
 // bat-elements.ts
 import { html } from 'lit';
 import { localize } from '../../../localize/localize';
+import { BatteryIconManager } from '../../../helpers/battery-icon-manager';
 import { Utils } from '../../../helpers/utils';
 import { DataDto, sunsynkPowerFlowCardConfig } from '../../../types';
 import {
@@ -34,6 +35,9 @@ export const renderBatteryElements = (
 
 	const { auto_scale, show_absolute } = config.battery;
 
+	// Lite, one battery: shift the block so the flow line meets the battery cap
+	const shiftX = !compactMode && batteryCount !== 2 ? 19.75 : 0;
+
 	return html`
 		<!-- Battery Elements -->
 		<svg
@@ -43,7 +47,7 @@ export const renderBatteryElements = (
 				: 'inline'};"
 			x="${config.wide ? '10%' : '0%'}"
 		>
-			<g>
+			<g transform="translate(${-shiftX} 0)">
 				<svg
 					id="battery_total_power"
 					style="overflow: visible; display: ${config.wide && batteryCount === 2
@@ -530,9 +534,9 @@ export const renderBatteryElements = (
 					${renderText(
 						'duration',
 						compactMode ? 270 : 290,
-						377.5,
+						378,
 						compactMode && batteryCount === 2,
-						`${largeFont !== true ? 'st14' : 'st4'} left-align`,
+						`${largeFont !== true ? 'st4' : 'st10'} left-align`,
 						data.batteryEnergy === 0 || isFloating || batteryPower === 0
 							? 'transparent'
 							: batteryColour,
@@ -542,9 +546,9 @@ export const renderBatteryElements = (
 					${renderText(
 						'duration_text',
 						compactMode ? 270 : 290,
-						393.7,
+						395.5,
 						compactMode && batteryCount === 2,
-						'st3 left-align',
+						`${largeFont !== true ? 'st14' : 'st4'} left-align`,
 						data.batteryEnergy === 0 ||
 							(config.battery.invert_flow === true
 								? batteryPower >= 0
@@ -558,9 +562,9 @@ export const renderBatteryElements = (
 					${renderText(
 						'duration_text_charging',
 						compactMode ? 270 : 290,
-						393.7,
+						395.5,
 						compactMode && batteryCount === 2,
-						'st3 left-align',
+						`${largeFont !== true ? 'st14' : 'st4'} left-align`,
 						data.batteryEnergy === 0 ||
 							(config.battery.invert_flow === true
 								? batteryPower <= 0
@@ -574,9 +578,9 @@ export const renderBatteryElements = (
 					${renderText(
 						'floating',
 						compactMode ? 270 : 290,
-						393.7,
+						395.5,
 						compactMode && batteryCount === 2,
-						'st3 left-align',
+						`${largeFont !== true ? 'st14' : 'st4'} left-align`,
 						data.batteryEnergy === 0 || !isFloating
 							? 'transparent'
 							: batteryColour,
@@ -1336,6 +1340,7 @@ export const renderBatteryElements = (
 						)}
 					</svg>
 				</svg>
+				<g transform="translate(${shiftX} 0)">
 				<svg id="battery_flow" style="overflow: visible;">
 					${renderPath(
 						'bat-line',
@@ -1343,7 +1348,7 @@ export const renderBatteryElements = (
 							? 'M 239 250 L 239 285'
 							: compactMode
 								? 'M 239 250 L 239 290'
-								: 'M 239 250 L 239 324',
+								: 'M 239 250 L 239 327',
 						true,
 						config.battery.dynamic_colour ? data.flowBatColour : batteryColour,
 						data.batLineWidth,
@@ -1377,6 +1382,7 @@ export const renderBatteryElements = (
 						config.battery.invert_flow === true,
 					)}
 				</svg>
+				</g>
 				<svg
 					id="battery_icon"
 					style="overflow: visible;"
@@ -1487,6 +1493,11 @@ export const renderBatteryElements = (
 									<stop offset="100%" stop-color="${batteryColour}" />
 								</linearGradient>
 							</defs>
+							<path
+								fill="${batteryColour}"
+								opacity="0.18"
+								d="${BatteryIconManager.ALL_SECTIONS}"
+							/>
 							<path
 								fill="${config.battery.dynamic_colour
 									? `url(#bLg-bat1)`

@@ -13,6 +13,7 @@ import {
 	UnitOfElectricalCurrent,
 	UnitOfElectricPotential,
 } from '../../../const';
+import { globalData } from '../../../helpers/globals';
 import { createTextWithPopup, renderText } from '../../../helpers/text-utils';
 
 export const renderInverterElements = (
@@ -20,9 +21,26 @@ export const renderInverterElements = (
 	inverterImg: string,
 	config: sunsynkPowerFlowCardConfig,
 ) => {
-	const { inverterColour, enableAutarky, enableTimer, priorityLoad } = data;
+	const { inverterColour, enableAutarky, enableTimer, } = data;
 
 	const { three_phase } = config.inverter;
+
+	const timerId = config.entities.use_timer_248;
+	const timerOn = data.stateUseTimer.state === 'on';
+	const showTimer =
+		enableTimer !== 'no' && (timerOn || data.stateUseTimer.state === 'off');
+	const toggleTimer = (e: Event) => {
+		e.preventDefault();
+		e.stopPropagation();
+		const question = localize(
+			timerOn ? 'common.timer_confirm_off' : 'common.timer_confirm_on',
+		);
+		if (window.confirm(question)) {
+			globalData.hass?.callService('homeassistant', 'toggle', {
+				entity_id: timerId,
+			});
+		}
+	};
 
 	return html`
 		<!-- Inverter Elements -->
@@ -127,126 +145,25 @@ export const renderInverterElements = (
 								</g>
 							</svg>`,
 			)}
-			<a
-				href="#"
-				@click=${(e) => Utils.handlePopup(e, config.entities.use_timer_248)}
-			>
-				<svg
-					id="timer"
-					x="267.7"
-					y="243.3"
-					width="18"
-					height="18"
-					viewBox="0 0 24 24"
-				>
-					<path
-						display="${data.stateUseTimer.state == 'on' && enableTimer !== 'no'
-							? ''
-							: 'none'}"
-						fill="${inverterColour}"
-						d="${icons.timerOn}"
-					/>
-				</svg>
-				<svg
-					id="timer_off"
-					x="267.7"
-					y="243.3"
-					width="18"
-					height="18"
-					viewBox="0 0 24 24"
-				>
-					<path
-						display="${data.stateUseTimer.state == 'off' && enableTimer !== 'no'
-							? ''
-							: 'none'}"
-						fill="${inverterColour}"
-						d="${icons.timerOff}"
-					/>
-				</svg>
-				${renderText(
-					'timer_text_off',
-					287,
-					254.7,
-					!!(data.stateUseTimer.state == 'off' && enableTimer !== 'no'),
-					'st3 left-align',
-					inverterColour,
-					localize('common.timer_off'),
-				)}
-				${renderText(
-					'timer_text_on',
-					287,
-					254.7,
-					!!(data.stateUseTimer.state == 'on' && enableTimer !== 'no'),
-					'st3 left-align',
-					inverterColour,
-					localize('common.timer_on'),
-				)}
-			</a>
-			<a
-				href="#"
-				@click=${(e) => Utils.handlePopup(e, config.entities.priority_load_243)}
-			>
-				<svg
-					id="pbat"
-					x="267.7"
-					y="262.5"
-					width="18"
-					height="18"
-					viewBox="0 0 24 24"
-				>
-					<path
-						display="${priorityLoad === 'off' &&
-						(priorityLoad !== 'no' || !priorityLoad)
-							? ''
-							: 'none'}"
-						fill="${inverterColour}"
-						d="${icons.priorityLoadOff}"
-					/>
-				</svg>
-				<svg
-					id="pload"
-					x="267.7"
-					y="262.5"
-					width="18"
-					height="18"
-					viewBox="0 0 24 24"
-				>
-					<path
-						display="${priorityLoad === 'on' &&
-						(priorityLoad !== 'no' || !priorityLoad)
-							? ''
-							: 'none'}"
-						fill="${inverterColour}"
-						d="${icons.priorityLoadOn}"
-					/>
-				</svg>
-				<text
-					id="priority_text_batt"
-					x="287"
-					y="273"
-					class="st3 left-align"
-					display="${priorityLoad === 'off' &&
-					(priorityLoad !== 'no' || !priorityLoad)
-						? ''
-						: 'none'}"
-					fill="${inverterColour}"
-				>
-					${localize('common.priority_batt')}
-				</text>
-				<text
-					id="priority_text_load"
-					x="287"
-					y="273"
-					class="st3 left-align"
-					display="${priorityLoad === 'on' &&
-					(priorityLoad !== 'no' || !priorityLoad)
-						? ''
-						: 'none'}"
-					fill="${inverterColour}"
-				>
-					${localize('common.priority_load')}
-				</text>
-			</a>
+			${showTimer
+				? svg`
+                    <a id="timer_toggle" href="#" role="switch" aria-checked="${timerOn}" @click=${toggleTimer}>
+                        <rect x="279" y="295" width="40" height="26" fill="transparent" pointer-events="all"/>
+                        <rect x="285" y="300" width="28" height="16" rx="8" ry="8"
+                            fill="${timerOn ? '#4caf50' : '#5a5a5a'}"/>
+                        <circle cx="${timerOn ? 305 : 293}" cy="308" r="6" fill="#ffffff"/>
+                    </a>`
+				: ''}
+			${createTextWithPopup(
+				'timer_text',
+				320,
+				309,
+				showTimer,
+				'st14 left-align',
+				inverterColour,
+				localize('common.timer'),
+				(e) => Utils.handlePopup(e, timerId),
+			)}
 			${guard(
 				[
 					inverterImg,
@@ -274,8 +191,8 @@ export const renderInverterElements = (
 			>
 				<svg
 					id="prog_grid_on"
-					x="323"
-					y="243"
+					x="365"
+					y="299"
 					width="20"
 					height="18"
 					viewBox="0 0 24 24"
@@ -295,8 +212,8 @@ export const renderInverterElements = (
 				</svg>
 				<svg
 					id="prog_grid_off"
-					x="323"
-					y="243"
+					x="365"
+					y="299"
 					width="20"
 					height="18"
 					viewBox="0 0 24 24"

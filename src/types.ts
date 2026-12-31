@@ -3,7 +3,7 @@ import { CustomEntity } from './inverters/dto/custom-entity';
 
 declare global {
 	interface HTMLElementTagNameMap {
-		'sunsynk-power-flow-card': LovelaceCard;
+		'sunsynk-power-flow-card-m55': LovelaceCard;
 	}
 }
 
@@ -341,6 +341,12 @@ export interface CardConfigEntities {
 	essential_load4_extra: string;
 	essential_load5_extra: string;
 	essential_load6_extra: string;
+	grid_voltage_L1?: string;
+	grid_voltage_L2?: string;
+	grid_voltage_L3?: string;
+	grid_current_L1?: string;
+	grid_current_L2?: string;
+	grid_current_L3?: string;
 	inverter_voltage_L2: string;
 	inverter_voltage_L3: string;
 	inverter_current_L2: string;
@@ -379,6 +385,14 @@ export interface InverterSettings {
 	show?: boolean;
 	charge?: string;
 	capacity: number;
+}
+
+export interface GridPhase {
+	name: string;
+	voltage: CustomEntity;
+	voltageId?: string;
+	current: CustomEntity;
+	currentId?: string;
 }
 
 export interface DataDto {
@@ -453,6 +467,7 @@ export interface DataDto {
 	inverterCurrentL2;
 	inverterCurrentL3;
 	inverterVoltage;
+	gridPhases: GridPhase[];
 	inverterVoltageL2;
 	inverterVoltageL3;
 	batteryVoltage;

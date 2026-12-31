@@ -447,6 +447,19 @@ export class SunsynkPowerFlowCard extends LitElement {
 			'entities.inverter_current_L3',
 			{ state: '' },
 		);
+		const gridPhases = (['L1', 'L2', 'L3'] as const).map((name) => ({
+			name,
+			voltage: this.getEntity(
+				`entities.grid_voltage_${name}` as keyof sunsynkPowerFlowCardConfig,
+				{ state: '' },
+			),
+			voltageId: config.entities[`grid_voltage_${name}`],
+			current: this.getEntity(
+				`entities.grid_current_${name}` as keyof sunsynkPowerFlowCardConfig,
+				{ state: '' },
+			),
+			currentId: config.entities[`grid_current_${name}`],
+		}));
 		const stateEnvironmentTemp = this.getEntity('entities.environment_temp', {
 			state: '',
 		});
@@ -2625,6 +2638,7 @@ export class SunsynkPowerFlowCard extends LitElement {
 			inverterCurrentL3,
 			stateRadiatorTemp,
 			inverterVoltage,
+			gridPhases,
 			inverterVoltageL2,
 			inverterVoltageL3,
 			batteryVoltage,
@@ -3159,8 +3173,8 @@ export class SunsynkPowerFlowCard extends LitElement {
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 (window as any).customCards.push({
-	type: 'sunsynk-power-flow-card',
-	name: 'Sunsynk Power Flow Card',
+	type: MAIN_NAME,
+	name: 'Sunsynk Power Flow Card (m55)',
 	preview: true,
 	description: localize('common.description'),
 	configurable: true,

@@ -1,176 +1,66 @@
+interface BatteryIcon {
+	batteryIcon: string;
+	batteryCharge: string;
+	stopColour: string;
+	battery0: string;
+}
+
+const SECTIONS = 20;
+// Interior of the battery body, in the 24x24 icon viewBox
+const LEFT = 3.1;
+const RIGHT = 12.9;
+const BOTTOM = 20.9;
+const TOP = 4.9;
+const GAP = 0.24;
+
+const sectionsPath = (count: number): string => {
+	const pitch = (BOTTOM - TOP + GAP) / SECTIONS;
+	let path = '';
+	for (let i = 0; i < count; i++) {
+		const y = BOTTOM - i * pitch;
+		path += `M${LEFT} ${y.toFixed(3)}H${RIGHT}V${(y - pitch + GAP).toFixed(3)}H${LEFT}z`;
+	}
+	return path;
+};
+
 export class BatteryIconManager {
-	private static _cache: Map<
-		number,
-		{
-			batteryIcon: string;
-			batteryCharge: string;
-			stopColour: string;
-			battery0: string;
-		}
-	> = new Map();
+	private static _cache: Map<number, BatteryIcon> = new Map();
 
-	// Hoisted SVG paths (created once)
-	private static readonly BATTERY_ICON_100 =
-		'M12 20H4V6h8L12 20m.67-16H11V2H5v2H3.33C2.6 4 2 4.6 2 5.33v15.34C2 21.4 2.6 22 3.33 22h9.34c.74 0 1.33-.59 1.33-1.33V5.33C14 4.6 13.4 4 12.67 4M5.02 18.5v1L11 19.5 11 18.5zM5 18 11 18 11 17H5zM5 16.5 11 16.5 11 15.5H5zM5 14 11 14 11 15H5zM5 12.5 11 12.5 11 13.5H5zM5 11 11 11 11 12H5zM5 9.5 11 9.5 11 10.5H5zM5 8 11 8 11 9H5zM5 6.5 11 6.5 11 7.5H5z';
-	private static readonly BATTERY_ICON_90 =
-		'M12 20H4V6h8L12 20m.67-16H11V2H5v2H3.33C2.6 4 2 4.6 2 5.33v15.34C2 21.4 2.6 22 3.33 22h9.34c.74 0 1.33-.59 1.33-1.33V5.33C14 4.6 13.4 4 12.67 4M5.02 18.5v1L11 19.5 11 18.5zM5 18 11 18 11 17H5zM5 16.5 11 16.5 11 15.5H5zM5 14 11 14 11 15H5zM5 12.5 11 12.5 11 13.5H5zM5 11 11 11 11 12H5zM5 9.5 11 9.5 11 10.5H5zM5 8 11 8 11 9H5z';
-	private static readonly BATTERY_ICON_80 =
-		'M12 20H4V6h8L12 20m.67-16H11V2H5v2H3.33C2.6 4 2 4.6 2 5.33v15.34C2 21.4 2.6 22 3.33 22h9.34c.74 0 1.33-.59 1.33-1.33V5.33C14 4.6 13.4 4 12.67 4M5.02 18.5v1L11 19.5 11 18.5zM5 18 11 18 11 17H5zM5 16.5 11 16.5 11 15.5H5zM5 14 11 14 11 15H5zM5 12.5 11 12.5 11 13.5H5zM5 11 11 11 11 12H5zM5 9.5 11 9.5 11 10.5H5z';
-	private static readonly BATTERY_ICON_70 =
-		'M12 20H4V6h8L12 20m.67-16H11V2H5v2H3.33C2.6 4 2 4.6 2 5.33v15.34C2 21.4 2.6 22 3.33 22h9.34c.74 0 1.33-.59 1.33-1.33V5.33C14 4.6 13.4 4 12.67 4M5.02 18.5v1L11 19.5 11 18.5zM5 18 11 18 11 17H5zM5 16.5 11 16.5 11 15.5H5zM5 14 11 14 11 15H5zM5 12.5 11 12.5 11 13.5H5zM5 11 11 11 11 12H5z';
-	private static readonly BATTERY_ICON_60 =
-		'M12 20H4V6h8L12 20m.67-16H11V2H5v2H3.33C2.6 4 2 4.6 2 5.33v15.34C2 21.4 2.6 22 3.33 22h9.34c.74 0 1.33-.59 1.33-1.33V5.33C14 4.6 13.4 4 12.67 4M5.02 18.5v1L11 19.5 11 18.5zM5 18 11 18 11 17H5zM5 16.5 11 16.5 11 15.5H5zM5 14 11 14 11 15H5zM5 12.5 11 12.5 11 13.5H5z';
-	private static readonly BATTERY_ICON_50 =
-		'M12 20H4V6h8L12 20m.67-16H11V2H5v2H3.33C2.6 4 2 4.6 2 5.33v15.34C2 21.4 2.6 22 3.33 22h9.34c.74 0 1.33-.59 1.33-1.33V5.33C14 4.6 13.4 4 12.67 4M5.02 18.5v1L11 19.5 11 18.5zM5 18 11 18 11 17H5zM5 16.5 11 16.5 11 15.5H5zM5 14 11 14 11 15H5z';
-	private static readonly BATTERY_ICON_40 =
-		'M12 20H4V6h8L12 20m.67-16H11V2H5v2H3.33C2.6 4 2 4.6 2 5.33v15.34C2 21.4 2.6 22 3.33 22h9.34c.74 0 1.33-.59 1.33-1.33V5.33C14 4.6 13.4 4 12.67 4M5.02 18.5v1L11 19.5 11 18.5zM5 18 11 18 11 17H5zM5 16.5 11 16.5 11 15.5H5z';
-	private static readonly BATTERY_ICON_30 =
-		'M12 20H4V6h8L12 20m.67-16H11V2H5v2H3.33C2.6 4 2 4.6 2 5.33v15.34C2 21.4 2.6 22 3.33 22h9.34c.74 0 1.33-.59 1.33-1.33V5.33C14 4.6 13.4 4 12.67 4M5.02 18.5v1L11 19.5 11 18.5zM5 18 11 18 11 17H5z';
-	private static readonly BATTERY_ICON_20 =
-		'M12 20H4V6h8L12 20m.67-16H11V2H5v2H3.33C2.6 4 2 4.6 2 5.33v15.34C2 21.4 2.6 22 3.33 22h9.34c.74 0 1.33-.59 1.33-1.33V5.33C14 4.6 13.4 4 12.67 4M5.02 18.5v1L11 19.5 11 18.5z';
+	// Thin rounded body (the inner contour runs backwards to cut it out) and cap
+	private static readonly OUTLINE =
+		'M3.5 3.8H12.5A1.5 1.5 0 0 1 14 5.3V20.5A1.5 1.5 0 0 1 12.5 22H3.5A1.5 1.5 0 0 1 2 20.5V5.3A1.5 1.5 0 0 1 3.5 3.8z' +
+		'M3.5 4.2A1.1 1.1 0 0 0 2.4 5.3V20.5A1.1 1.1 0 0 0 3.5 21.6H12.5A1.1 1.1 0 0 0 13.6 20.5V5.3A1.1 1.1 0 0 0 12.5 4.2z' +
+		'M5.6 3.3V2.6A.6 .6 0 0 1 6.2 2H9.8A.6 .6 0 0 1 10.4 2.6V3.3z';
 
-	private static readonly BATTERY_100 =
-		'M11 19M5.02 18.5v1L11 19.5 11 18.5zM5 18 11 18 11 17H5zM5 16.5 11 16.5 11 15.5H5zM5 14 11 14 11 15H5zM5 12.5 11 12.5 11 13.5H5zM5 11 11 11 11 12H5zM5 9.5 11 9.5 11 10.5H5zM5 8 11 8 11 9H5zM5 6.5 11 6.5 11 7.5H5z';
-	private static readonly BATTERY_90 =
-		'M11 19M5.02 18.5v1L11 19.5 11 18.5zM5 18 11 18 11 17H5zM5 16.5 11 16.5 11 15.5H5zM5 14 11 14 11 15H5zM5 12.5 11 12.5 11 13.5H5zM5 11 11 11 11 12H5zM5 9.5 11 9.5 11 10.5H5zM5 8 11 8 11 9H5z';
-	private static readonly BATTERY_80 =
-		'M11 19M5.02 18.5v1L11 19.5 11 18.5zM5 18 11 18 11 17H5zM5 16.5 11 16.5 11 15.5H5zM5 14 11 14 11 15H5zM5 12.5 11 12.5 11 13.5H5zM5 11 11 11 11 12H5zM5 9.5 11 9.5 11 10.5H5zM5 8 11 8 11 9H5zH5z';
-	private static readonly BATTERY_70 =
-		'M11 19M5.02 18.5v1L11 19.5 11 18.5zM5 18 11 18 11 17H5zM5 16.5 11 16.5 11 15.5H5zM5 14 11 14 11 15H5zM5 12.5 11 12.5 11 13.5H5zM5 11 11 11 11 12H5zM5 11z';
-	private static readonly BATTERY_60 =
-		'M11 19M5.02 18.5v1L11 19.5 11 18.5zM5 18 11 18 11 17H5zM5 16.5 11 16.5 11 15.5H5zM5 14 11 14 11 15H5zM5 12.5 11 12.5 11 13.5H5z';
-	private static readonly BATTERY_50 =
-		'M11 19M5.02 18.5v1L11 19.5 11 18.5zM5 18 11 18 11 17H5zM5 16.5 11 16.5 11 15.5H5zM5 14 11 14 11 15H5zH5z';
-	private static readonly BATTERY_40 =
-		'M11 19M5.02 18.5v1L11 19.5 11 18.5zM5 18 11 18 11 17H5zM5 16.5 11 16.5 11 15.5H5zH5z';
-	private static readonly BATTERY_30 =
-		'M11 19M5.02 18.5v1L11 19.5 11 18.5zM5 18 11 18 11 17H5zM5 17z';
-	private static readonly BATTERY_20 =
-		'M11 19M5.02 18.5v1L11 19.5 11 18.5zM5 19z';
+	// All sections, drawn faintly so the empty part stays readable
+	static readonly ALL_SECTIONS = sectionsPath(SECTIONS);
 
-	private static readonly BATTERY_0 =
-		'M12 20H4V6h8L12 20m.67-16H11V2H5v2H3.33C2.6 4 2 4.6 2 5.33v15.34C2 21.4 2.6 22 3.33 22h9.34c.74 0 1.33-.59 1.33-1.33V5.33C14 4.6 13.4 4 12.67 4';
+	private static stopColour(level: number): string {
+		if (level >= 85) return 'green';
+		if (level >= 75) return '#9ACD32';
+		if (level >= 45) return 'gold';
+		if (level >= 10) return 'orange';
+		return 'red';
+	}
 
-	static convert(state_battery_soc) {
-		// Determine band once (100/90/80/.../0) and memoize
-		const levelRaw = parseInt(state_battery_soc.state);
-		const band = Number.isFinite(levelRaw)
-			? levelRaw >= 95
-				? 100
-				: levelRaw >= 85
-					? 90
-					: levelRaw >= 75
-						? 80
-						: levelRaw >= 65
-							? 70
-							: levelRaw >= 55
-								? 60
-								: levelRaw >= 45
-									? 50
-									: levelRaw >= 35
-										? 40
-										: levelRaw >= 25
-											? 30
-											: levelRaw >= 10
-												? 20
-												: levelRaw >= 0
-													? 0
-													: 0
-			: 0;
+	static convert(state_battery_soc): BatteryIcon {
+		const raw = parseInt(state_battery_soc.state);
+		const level = Number.isFinite(raw) ? Math.min(Math.max(raw, 0), 100) : 0;
 
-		const cached = this._cache.get(band);
+		const cached = this._cache.get(level);
 		if (cached) return cached;
 
-		let result: {
-			batteryIcon: string;
-			batteryCharge: string;
-			stopColour: string;
-			battery0: string;
+		// Each section is 5%; never show an empty battery while charge remains
+		const filled =
+			level > 0 ? Math.max(1, Math.round((level / 100) * SECTIONS)) : 0;
+		const batteryCharge = sectionsPath(filled);
+		const result: BatteryIcon = {
+			batteryIcon: this.OUTLINE + batteryCharge,
+			batteryCharge,
+			stopColour: this.stopColour(level),
+			battery0: this.OUTLINE,
 		};
-		switch (band) {
-			case 100:
-				result = {
-					batteryIcon: this.BATTERY_ICON_100,
-					batteryCharge: this.BATTERY_100,
-					stopColour: 'green',
-					battery0: this.BATTERY_0,
-				};
-				break;
-			case 90:
-				result = {
-					batteryIcon: this.BATTERY_ICON_90,
-					batteryCharge: this.BATTERY_90,
-					stopColour: 'green',
-					battery0: this.BATTERY_0,
-				};
-				break;
-			case 80:
-				result = {
-					batteryIcon: this.BATTERY_ICON_80,
-					batteryCharge: this.BATTERY_80,
-					stopColour: '#9ACD32',
-					battery0: this.BATTERY_0,
-				};
-				break;
-			case 70:
-				result = {
-					batteryIcon: this.BATTERY_ICON_70,
-					batteryCharge: this.BATTERY_70,
-					stopColour: 'gold',
-					battery0: this.BATTERY_0,
-				};
-				break;
-			case 60:
-				result = {
-					batteryIcon: this.BATTERY_ICON_60,
-					batteryCharge: this.BATTERY_60,
-					stopColour: 'gold',
-					battery0: this.BATTERY_0,
-				};
-				break;
-			case 50:
-				result = {
-					batteryIcon: this.BATTERY_ICON_50,
-					batteryCharge: this.BATTERY_50,
-					stopColour: 'gold',
-					battery0: this.BATTERY_0,
-				};
-				break;
-			case 40:
-				result = {
-					batteryIcon: this.BATTERY_ICON_40,
-					batteryCharge: this.BATTERY_40,
-					stopColour: 'orange',
-					battery0: this.BATTERY_0,
-				};
-				break;
-			case 30:
-				result = {
-					batteryIcon: this.BATTERY_ICON_30,
-					batteryCharge: this.BATTERY_30,
-					stopColour: 'orange',
-					battery0: this.BATTERY_0,
-				};
-				break;
-			case 20:
-				result = {
-					batteryIcon: this.BATTERY_ICON_20,
-					batteryCharge: this.BATTERY_20,
-					stopColour: 'orange',
-					battery0: this.BATTERY_0,
-				};
-				break;
-			case 0:
-			default:
-				result = {
-					batteryIcon: this.BATTERY_0,
-					batteryCharge: this.BATTERY_0,
-					stopColour: 'red',
-					battery0: this.BATTERY_0,
-				};
-				break;
-		}
-		this._cache.set(band, result);
+		this._cache.set(level, result);
 		return result;
 	}
 }
