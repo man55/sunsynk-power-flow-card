@@ -1,4 +1,20 @@
-# Sunsynk Power Flow Card
+# Sunsynk Power Flow Card (m55)
+
+Personal fork of [slipx06/sunsynk-power-flow-card](https://github.com/slipx06/sunsynk-power-flow-card) with a reworked `lite` layout. The card type is `custom:sunsynk-power-flow-card-m55`, so it can be used next to the original.
+
+![Lite layout of this fork](images/lite-m55.png)
+
+What is different from the original:
+
+- Grid voltage and current per phase above the grid icon: `grid_voltage_L1`, `grid_voltage_L2`, `grid_voltage_L3`, `grid_current_L1`, `grid_current_L2`, `grid_current_L3` under `entities`.
+- Larger power per phase under the grid and load totals.
+- Timer as an on/off switch that asks for confirmation. The load priority indicator is removed.
+- Battery icon with 20 sections, 5% each.
+- With 4 to 6 additional loads, each load has its own row. Top to bottom: loads 1, 2, 5 above the house and 4, 3, 6 below it.
+
+The rest of this page comes from the original project. Its HACS buttons install the original card, not this fork.
+
+## Original description
 
 An animated Home Assistant card to emulate the power flow that's shown on the Sunsynk Inverter screen. You can use this to display data from many inverters e.g. Sunsynk, Deye, Solis, Lux, FoxESS, Goodwe, Huawei etc as long as you have the required sensor data. See the [wiki](https://github.com/slipx06/sunsynk-power-flow-card/wiki) for integration methods and examples.
 
@@ -33,6 +49,8 @@ Refer to [https://slipx06.github.io/sunsynk-power-flow-card/index.html](https://
 
 ## Screenshots
 
+The lite screenshot shows this fork, the others show the original card.
+
 _Compact Version_
 
 ![image](https://github.com/slipx06/sunsynk-power-flow-card/assets/7227275/b1e437a8-d1f7-4d6a-a549-1cc908950002)
@@ -40,10 +58,7 @@ _Compact Version_
 
 _Lite Version_
 
-![image](https://github.com/slipx06/sunsynk-power-flow-card/assets/7227275/d25c621c-2607-445f-b3a3-865930387a05)
-![image](https://github.com/slipx06/sunsynk-power-flow-card/assets/7227275/5a9078ee-7375-4f1c-affa-6fe291d62f8a)
-![image](https://github.com/slipx06/sunsynk-power-flow-card/assets/7227275/73d6fae3-3e6b-4891-acc2-deb29156cd2d)
-![image](https://github.com/slipx06/sunsynk-power-flow-card/assets/7227275/54ae290d-aa5c-428e-8a00-2a75e11c2de8)
+![Lite layout of this fork](images/lite-m55.png)
 
 _Full Version_
 
