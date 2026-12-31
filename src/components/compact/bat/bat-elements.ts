@@ -35,6 +35,9 @@ export const renderBatteryElements = (
 
 	const { auto_scale, show_absolute } = config.battery;
 
+	// Lite, one battery: shift the block so the flow line meets the battery cap
+	const shiftX = !compactMode && batteryCount !== 2 ? 19.75 : 0;
+
 	return html`
 		<!-- Battery Elements -->
 		<svg
@@ -44,7 +47,7 @@ export const renderBatteryElements = (
 				: 'inline'};"
 			x="${config.wide ? '10%' : '0%'}"
 		>
-			<g>
+			<g transform="translate(${-shiftX} 0)">
 				<svg
 					id="battery_total_power"
 					style="overflow: visible; display: ${config.wide && batteryCount === 2
@@ -1337,6 +1340,7 @@ export const renderBatteryElements = (
 						)}
 					</svg>
 				</svg>
+				<g transform="translate(${shiftX} 0)">
 				<svg id="battery_flow" style="overflow: visible;">
 					${renderPath(
 						'bat-line',
@@ -1344,7 +1348,7 @@ export const renderBatteryElements = (
 							? 'M 239 250 L 239 285'
 							: compactMode
 								? 'M 239 250 L 239 290'
-								: 'M 239 250 L 239 324',
+								: 'M 239 250 L 239 332',
 						true,
 						config.battery.dynamic_colour ? data.flowBatColour : batteryColour,
 						data.batLineWidth,
@@ -1378,6 +1382,7 @@ export const renderBatteryElements = (
 						config.battery.invert_flow === true,
 					)}
 				</svg>
+				</g>
 				<svg
 					id="battery_icon"
 					style="overflow: visible;"
