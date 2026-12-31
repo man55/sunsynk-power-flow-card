@@ -3,6 +3,7 @@ import { svg, html } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
 import { guard } from 'lit/directives/guard.js';
 import { localize } from '../../../localize/localize';
+import { renderPhasePower } from '../../../helpers/render-phase-power';
 import { Utils } from '../../../helpers/utils';
 import { DataDto, sunsynkPowerFlowCardConfig } from '../../../types';
 import { UnitOfPower } from '../../../const';
@@ -668,69 +669,25 @@ export const renderLoadElements = (
 				config.load.label_daily_load || localize('common.daily_load'),
 				true,
 			)}
-			${renderText(
-				'load-power-3P',
-				304,
-				241,
-				config.inverter.three_phase && !!config.entities?.load_power_L1,
-				'st3 left-align',
-				loadColour,
-				config.inverter.three_phase && config.entities?.load_power_L1
-					? `${auto_scale ? Utils.convertValue(data.loadPowerL1, decimalPlaces) || 0 : `${data.loadPowerL1 || 0}`}${
-							config.inverter.three_phase && config.entities?.load_power_L2
-								? ` | ${auto_scale ? Utils.convertValue(data.loadPowerL2, decimalPlaces) || 0 : `${data.loadPowerL2 || 0}`}`
-								: ''
-						}${
-							config.inverter.three_phase && config.entities?.load_power_L3
-								? ` | ${auto_scale ? Utils.convertValue(data.loadPowerL3, decimalPlaces) || 0 : `${data.loadPowerL3 || 0}`}`
-								: ''
-						}${auto_scale ? '' : ` ${UnitOfPower.WATT}`}`
-					: '0',
-			)}
-			${config.inverter.three_phase && config.entities?.load_power_L1
-				? svg`<a
-							href="#"
-							@click=${(e: Event) => Utils.handlePopup(e, config.entities.load_power_L1)}
-						>
-							<rect
-								x="300"
-								y="233.5"
-								width="30"
-								height="10"
-								fill="transparent"
-								pointer-events="all"
-							/>
-						</a>`
-				: ''}
-			${config.inverter.three_phase && config.entities?.load_power_L2
-				? svg`<a
-							href="#"
-							@click=${(e: Event) => Utils.handlePopup(e, config.entities.load_power_L2)}
-						>
-							<rect
-								x="330"
-								y="233.5"
-								width="30"
-								height="10"
-								fill="transparent"
-								pointer-events="all"
-							/>
-						</a>`
-				: ''}
-			${config.inverter.three_phase && config.entities?.load_power_L3
-				? svg`<a
-							href="#"
-							@click=${(e: Event) => Utils.handlePopup(e, config.entities.load_power_L3)}
-						>
-							<rect
-								x="360"
-								y="233.5"
-								width="30"
-								height="10"
-								fill="transparent"
-								pointer-events="all"
-							/>
-						</a>`
+			${config.inverter.three_phase
+				? [
+						[data.loadPowerL1, config.entities?.load_power_L1],
+						[data.loadPowerL2, config.entities?.load_power_L2],
+						[data.loadPowerL3, config.entities?.load_power_L3],
+					].map(([power, entityId], i) =>
+						entityId
+							? renderPhasePower(
+									'load-power',
+									305,
+									i,
+									power,
+									loadColour,
+									auto_scale,
+									decimalPlaces,
+									entityId as string,
+								)
+							: '',
+					)
 				: ''}
 			<svg id="load-flow">
 				${renderPath(

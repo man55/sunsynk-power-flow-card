@@ -1856,6 +1856,42 @@ export class SunSynkCardEditor
 												},
 											},
 											{
+												name: 'grid_voltage_L1',
+												selector: {
+													entity: { device_class: SensorDeviceClass.VOLTAGE },
+												},
+											},
+											{
+												name: 'grid_voltage_L2',
+												selector: {
+													entity: { device_class: SensorDeviceClass.VOLTAGE },
+												},
+											},
+											{
+												name: 'grid_voltage_L3',
+												selector: {
+													entity: { device_class: SensorDeviceClass.VOLTAGE },
+												},
+											},
+											{
+												name: 'grid_current_L1',
+												selector: {
+													entity: { device_class: SensorDeviceClass.CURRENT },
+												},
+											},
+											{
+												name: 'grid_current_L2',
+												selector: {
+													entity: { device_class: SensorDeviceClass.CURRENT },
+												},
+											},
+											{
+												name: 'grid_current_L3',
+												selector: {
+													entity: { device_class: SensorDeviceClass.CURRENT },
+												},
+											},
+											{
 												name: 'grid_ct_power_172',
 												selector: {
 													entity: { device_class: SensorDeviceClass.POWER },
