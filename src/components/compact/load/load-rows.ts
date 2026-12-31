@@ -15,7 +15,16 @@ const ROWS: [load: number, y: number][] = [
 	[6, 334],
 ];
 
-const ICON_X = 403;
+const ICON_X = 395;
+const BOX_X = 420;
+const BOX_WIDTH = 51;
+const BOX_RIGHT = BOX_X + BOX_WIDTH;
+
+// Vertical line on the right that feeds every row from the house
+const BUS_X = 481;
+const BUS_RADIUS = 4.5;
+const HOUSE_X = 475;
+const HOUSE_Y = 219;
 const ICON_SIZE = 20;
 
 const renderRowIcon = (
@@ -39,12 +48,29 @@ const renderRowIcon = (
 	return result instanceof Promise ? until(result.then(draw), '') : draw(result);
 };
 
+const renderBus = (rows: typeof ROWS, colour: string) => {
+	const ys = rows.map(([, y]) => y);
+	const top = Math.min(...ys);
+	const bottom = Math.max(...ys);
+	const corner = BUS_X - BUS_RADIUS;
+	const path =
+		`M${BOX_RIGHT} ${top}H${corner}Q${BUS_X} ${top} ${BUS_X} ${top + BUS_RADIUS}` +
+		`V${bottom - BUS_RADIUS}Q${BUS_X} ${bottom} ${corner} ${bottom}H${BOX_RIGHT}` +
+		`M${HOUSE_X} ${HOUSE_Y}H${BUS_X}` +
+		ys
+			.filter((y) => y !== top && y !== bottom)
+			.map((y) => `M${BUS_X} ${y}H${BOX_RIGHT}`)
+			.join('');
+	return svg`<path id="es-load-bus" d="${path}" fill="none" stroke="${colour}" stroke-width="1"/>`;
+};
+
 // Additional loads of the 4-6 load layouts, one per row: icon, then power
 export const renderLoadRows = (
 	data: DataDto,
 	config: sunsynkPowerFlowCardConfig,
-) =>
-	ROWS.filter(([load]) => load <= data.additionalLoad).map(([load, y]) => {
+) => {
+	const visible = ROWS.filter(([load]) => load <= data.additionalLoad);
+	const rows = visible.map(([load, y]) => {
 		const colour = data[`dynamicColourEssentialLoad${load}`];
 		const state = data[`stateEssentialLoad${load}`];
 		const icon = data[`iconEssentialLoad${load}`];
@@ -56,10 +82,12 @@ export const renderLoadRows = (
                 ${icon ? renderRowIcon(icon, load, colour, y) : ''}
             </a>
             <a href="#" @click=${(e: Event) => Utils.handlePopup(e, entity)}>
-                <rect x="427" y="${y - 10}" width="51" height="20" rx="4.5" ry="4.5"
+                <rect x="${BOX_X}" y="${y - 10}" width="${BOX_WIDTH}" height="20" rx="4.5" ry="4.5"
                     fill="none" stroke="${colour}" pointer-events="all"/>
-                <text id="ess_load${load}" x="452.5" y="${y + 1}" class="st14" fill="${colour}">
+                <text id="ess_load${load}" x="${BOX_X + BOX_WIDTH / 2}" y="${y + 1}" class="st14" fill="${colour}">
                     ${state?.isValid() ? state.toPowerString(config.load.auto_scale, data.decimalPlaces) : '–'}
                 </text>
             </a>`;
 	});
+	return [renderBus(visible, data.loadColour), rows];
+};

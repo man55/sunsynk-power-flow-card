@@ -38,7 +38,6 @@ export const renderLoadElements = (
 		load1_name,
 		load1_switch,
 		load2_name,
-		load2_switch,
 		load3_name,
 		dynamic_colour,
 	} = config.load;
@@ -404,15 +403,15 @@ export const renderLoadElements = (
 			)}
 			${renderPath(
 				'es-load1',
-				additionalLoad >= 4 ? 'M 441 180 L 441 142' : 'M 441 180 L 441 147',
-				[2, 3, 4, 5, 6].includes(additionalLoad),
+				'M 441 180 L 441 147',
+				[2, 3].includes(additionalLoad),
 				data.load1Colour,
 				1,
 			)}
 			${renderPath(
 				'es-load2',
-				additionalLoad >= 4 ? 'M 441 274 L 441 257' : 'M 441 290 L 441 257',
-				[2, 3, 4, 5, 6].includes(additionalLoad),
+				'M 441 290 L 441 257',
+				[2, 3].includes(additionalLoad),
 				data.load2Colour,
 				1,
 			)}

@@ -534,9 +534,9 @@ export const renderBatteryElements = (
 					${renderText(
 						'duration',
 						compactMode ? 270 : 290,
-						377.5,
+						378,
 						compactMode && batteryCount === 2,
-						`${largeFont !== true ? 'st14' : 'st4'} left-align`,
+						`${largeFont !== true ? 'st4' : 'st10'} left-align`,
 						data.batteryEnergy === 0 || isFloating || batteryPower === 0
 							? 'transparent'
 							: batteryColour,
@@ -546,9 +546,9 @@ export const renderBatteryElements = (
 					${renderText(
 						'duration_text',
 						compactMode ? 270 : 290,
-						393.7,
+						395.5,
 						compactMode && batteryCount === 2,
-						'st3 left-align',
+						`${largeFont !== true ? 'st14' : 'st4'} left-align`,
 						data.batteryEnergy === 0 ||
 							(config.battery.invert_flow === true
 								? batteryPower >= 0
@@ -562,9 +562,9 @@ export const renderBatteryElements = (
 					${renderText(
 						'duration_text_charging',
 						compactMode ? 270 : 290,
-						393.7,
+						395.5,
 						compactMode && batteryCount === 2,
-						'st3 left-align',
+						`${largeFont !== true ? 'st14' : 'st4'} left-align`,
 						data.batteryEnergy === 0 ||
 							(config.battery.invert_flow === true
 								? batteryPower <= 0
@@ -578,9 +578,9 @@ export const renderBatteryElements = (
 					${renderText(
 						'floating',
 						compactMode ? 270 : 290,
-						393.7,
+						395.5,
 						compactMode && batteryCount === 2,
-						'st3 left-align',
+						`${largeFont !== true ? 'st14' : 'st4'} left-align`,
 						data.batteryEnergy === 0 || !isFloating
 							? 'transparent'
 							: batteryColour,
@@ -1348,7 +1348,7 @@ export const renderBatteryElements = (
 							? 'M 239 250 L 239 285'
 							: compactMode
 								? 'M 239 250 L 239 290'
-								: 'M 239 250 L 239 332',
+								: 'M 239 250 L 239 327',
 						true,
 						config.battery.dynamic_colour ? data.flowBatColour : batteryColour,
 						data.batLineWidth,
