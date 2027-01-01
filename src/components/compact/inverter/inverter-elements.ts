@@ -14,7 +14,7 @@ import {
 	UnitOfElectricPotential,
 } from '../../../const';
 import { globalData } from '../../../helpers/globals';
-import { hasStabilizers, isFramed } from '../../../helpers/phase-layout';
+import { hasGridPhases } from '../../../helpers/phase-layout';
 import { createTextWithPopup, renderText } from '../../../helpers/text-utils';
 
 // mdi:thermometer
@@ -249,9 +249,9 @@ export const renderInverterElements = (
 			</a>
 			${createTextWithPopup(
 				'inverter_voltage_154',
-				hasStabilizers(data) && isFramed(config) ? 290 : 270.2,
-				hasStabilizers(data) && isFramed(config) ? 147 : 168.2,
-				(hasStabilizers(data) && !isFramed(config)) ||
+				270.2,
+				168.2,
+				(three_phase && hasGridPhases(data)) ||
 					config.entities.inverter_voltage_154 === 'none' ||
 					!config.entities.inverter_voltage_154,
 				'st3 left-align',
@@ -273,8 +273,8 @@ export const renderInverterElements = (
 			)}
 			${createTextWithPopup(
 				'load_frequency_192',
-				hasStabilizers(data) && isFramed(config) ? 290 : 270.2,
-				hasStabilizers(data) && isFramed(config) ? 157 : 192.6,
+				270.2,
+				192.6,
 				config.entities.load_frequency_192 === 'none' ||
 					!config.entities.load_frequency_192,
 				'st3 left-align',

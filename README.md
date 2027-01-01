@@ -6,8 +6,9 @@ Personal fork of [slipx06/sunsynk-power-flow-card](https://github.com/slipx06/su
 
 What is different from the original:
 
-- Grid voltage and current per phase above the grid icon: `grid_voltage_L1`, `grid_voltage_L2`, `grid_voltage_L3`, `grid_current_L1`, `grid_current_L2`, `grid_current_L3` under `entities`.
-- Larger power per phase under the grid and load totals.
+- The grid and the house side mirror each other: icon, total power and one row per phase under it. The grid rows show voltage, current and power, the house rows show voltage and power.
+- Grid voltage and current per phase: `grid_voltage_L1`, `grid_voltage_L2`, `grid_voltage_L3`, `grid_current_L1`, `grid_current_L2`, `grid_current_L3` under `entities`. Without them the grid side keeps its usual layout.
+- Inverter temperature on the inverter picture.
 - Timer as an on/off switch that asks for confirmation. The load priority indicator is removed.
 - Battery icon with 20 sections, 5% each.
 - With 4 to 6 additional loads, each load has its own row. Top to bottom: loads 1, 2, 5 above the house and 4, 3, 6 below it.

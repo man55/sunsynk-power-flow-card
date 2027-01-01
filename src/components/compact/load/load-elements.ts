@@ -13,9 +13,7 @@ import { renderStaticLoadIcon } from '../../shared/load/render-static-load-icon'
 import { getCompactLayoutIconConfigs } from '../../shared/load/icon-configs';
 import { createTextWithPopup, renderText } from '../../../helpers/text-utils';
 import {
-	hasStabilizers,
-	isFramed,
-	renderPhaseFrame,
+	hasGridPhases,
 	renderPhaseRows,
 	volts,
 	watts,
@@ -50,8 +48,7 @@ export const renderLoadElements = (
 		dynamic_colour,
 	} = config.load;
 
-	const sameAsGrid = hasStabilizers(data) && !!config.inverter.three_phase;
-	const framed = sameAsGrid && isFramed(config);
+	const mirrored = hasGridPhases(data) && !!config.inverter.three_phase;
 	const phaseRows = [
 		[data.inverterVoltage, 'inverter_voltage_154', data.loadPowerL1, 'load_power_L1'],
 		[data.inverterVoltageL2, 'inverter_voltage_L2', data.loadPowerL2, 'load_power_L2'],
@@ -61,11 +58,11 @@ export const renderLoadElements = (
 			id: 'load-voltage',
 			x: 330,
 			text: volts(voltage as string),
-			entityId: framed ? undefined : config.entities?.[voltageKey as string],
+			entityId: config.entities?.[voltageKey as string],
 		},
 		{
 			id: 'load-power',
-			x: framed ? 386 : 389,
+			x: 389,
 			text: watts(power as string, auto_scale, decimalPlaces),
 			entityId: config.entities?.[powerKey as string],
 		},
@@ -74,14 +71,10 @@ export const renderLoadElements = (
 	return html`
 		<!-- Load Elements -->
 		<svg id="Load" style="overflow: visible" x="${config.wide ? '30%' : '0%'}">
-			${framed
-				? renderPhaseFrame(290, 103, dynamic_colour ? flowColour : loadColour)
-				: ''}
-			${sameAsGrid
-				? renderPhaseRows(framed ? 297 : 279, phaseRows, loadColour, framed)
+			${mirrored
+				? renderPhaseRows(279, phaseRows, loadColour)
 				: ''}
 			<rect
-				display="${framed ? 'none' : 'inline'}"
 				x="304"
 				y="203.5"
 				width="70"
@@ -328,15 +321,15 @@ export const renderLoadElements = (
 			${additionalLoad >= 4 ? renderLoadRows(data, config) : ''}
 			${renderText(
 				'daily_load',
-				[2, 3, 4, 5, 6].includes(additionalLoad) ? (framed ? '397' : '365') : '412',
-				[2, 3, 4, 5, 6].includes(additionalLoad) ? (framed ? '173' : '189') : '282.1',
+				[2, 3, 4, 5, 6].includes(additionalLoad) ? '365' : '412',
+				[2, 3, 4, 5, 6].includes(additionalLoad) ? (mirrored ? '173' : '189') : '282.1',
 				!data.loadShowDaily,
 				'st3 left-align',
 				loadColour,
 				config.load.label_daily_load || localize('common.daily_load'),
 				true,
 			)}
-			${config.inverter.three_phase && !sameAsGrid
+			${config.inverter.three_phase && !mirrored
 				? [
 						[data.loadPowerL1, config.entities?.load_power_L1],
 						[data.loadPowerL2, config.entities?.load_power_L2],
@@ -359,7 +352,7 @@ export const renderLoadElements = (
 			<svg id="load-flow">
 				${renderPath(
 					'es-line',
-					config.wide ? 'M 304 218.5 L 117 218.5' : `M ${framed ? 290 : 304} 218.5 L 264.7 218.5`,
+					config.wide ? 'M 304 218.5 L 117 218.5' : 'M 304 218.5 L 264.7 218.5',
 					true,
 					dynamic_colour ? flowColour : loadColour,
 					data.loadLineWidth,
@@ -396,7 +389,7 @@ export const renderLoadElements = (
 			<svg id="load-flow1">
 				${renderPath(
 					'es-line1',
-					`M ${framed ? 393 : 374} 218.5 L ${framed ? 407 : 402.38} 218.5`,
+					'M 374 218.5 L 402.38 218.5',
 					true,
 					dynamic_colour ? flowColour : loadColour,
 					data.loadLineWidth,
@@ -516,8 +509,8 @@ export const renderLoadElements = (
 			</a>
 			${createTextWithPopup(
 				'daily_load_value',
-				[2, 3, 4, 5, 6].includes(additionalLoad) ? (framed ? '397' : '365') : '412',
-				[2, 3, 4, 5, 6].includes(additionalLoad) ? (framed ? '159' : '175') : '267.9',
+				[2, 3, 4, 5, 6].includes(additionalLoad) ? '365' : '412',
+				[2, 3, 4, 5, 6].includes(additionalLoad) ? (mirrored ? '159' : '175') : '267.9',
 				!data.loadShowDaily || !data.stateDayLoadEnergy.isValid(),
 				'st10 left-align',
 				loadColour,
@@ -530,8 +523,8 @@ export const renderLoadElements = (
 				? svg`
                     ${createTextWithPopup(
 											'ess_power',
-											framed ? 341.5 : 340.1,
-											framed ? 184 : 219.2,
+											340.1,
+											219.2,
 											true,
 											`${largeFont !== true ? 'st14' : 'st4'} st8`,
 											loadColour,
@@ -544,8 +537,8 @@ export const renderLoadElements = (
 				: svg`
                     ${renderText(
 											'ess_power',
-											framed ? 341.5 : 340.1,
-											framed ? 184 : 219.2,
+											340.1,
+											219.2,
 											true,
 											`${largeFont !== true ? 'st14' : 'st4'} st8`,
 											loadColour,
