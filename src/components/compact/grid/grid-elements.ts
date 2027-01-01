@@ -16,6 +16,8 @@ import { renderPhasePower } from '../../../helpers/render-phase-power';
 import { renderPath } from '../../../helpers/render-path';
 import { renderCircle } from '../../../helpers/render-circle';
 
+const GRID_ICON_Y = 112;
+
 const renderGridIcons = (data: DataDto, config: sunsynkPowerFlowCardConfig) => {
 	const isGridConnected = validGridConnected.includes(
 		data.gridStatus.toLowerCase(),
@@ -28,18 +30,18 @@ const renderGridIcons = (data: DataDto, config: sunsynkPowerFlowCardConfig) => {
 	const gridColour = data.gridColour;
 
 	return svg`
-        <svg id="transmission_on" x="-0.5" y="187.5" width="64.5" height="64.5" viewBox="0 0 24 24">
+        <svg id="transmission_on" x="-0.5" y="${hasStabilizers(data) ? GRID_ICON_Y : 187.5}" width="64.5" height="64.5" viewBox="0 0 24 24">
             <path class="${isGridDisconnected ? 'st12' : ''}"
                 fill="${gridColour}"
                 display="${!showGrid || totalGridPower < 0 || config.grid.import_icon ? 'none' : 'inline'}"
                 d="${icons.gridOn}"/>
         </svg>
-        <svg id="transmission_off" x="-0.5" y="187.5" width="64.5" height="64.5" viewBox="0 0 24 24">
+        <svg id="transmission_off" x="-0.5" y="${hasStabilizers(data) ? GRID_ICON_Y : 187.5}" width="64.5" height="64.5" viewBox="0 0 24 24">
             <path class="${isGridConnected ? 'st12' : ''}"
                 fill="${data.gridOffColour}" display="${!showGrid || config.grid.disconnected_icon ? 'none' : 'inline'}"
                 d="${icons.gridOff}"/>
         </svg>
-        <svg id="grid_export" x="-0.5" y="187.5" width="64.5" height="64.5" viewBox="0 0 24 24">
+        <svg id="grid_export" x="-0.5" y="${hasStabilizers(data) ? GRID_ICON_Y : 187.5}" width="64.5" height="64.5" viewBox="0 0 24 24">
             <path class="${isGridDisconnected ? 'st12' : ''}"
                 fill="${gridColour}"
                 display="${!showGrid || totalGridPower >= 0 || config.grid.export_icon ? 'none' : 'inline'}"
@@ -71,7 +73,7 @@ const renderGridTotalPower = (
 	}
 
 	return svg`
-        <text id="grid_total_power" x="135" y="219.2"
+        <text id="grid_total_power" x="${hasStabilizers(data) ? 108 : 135}" y="219.2"
             display="${!config.show_grid || config.entities.grid_ct_power_172 === 'none' ? 'none' : 'inline'}"
             class="${largeFont !== true ? 'st14' : 'st4'} st8" fill="${gridColour}">
             ${powerValue} ${!auto_scale ? UnitOfPower.WATT : ''}
@@ -79,52 +81,53 @@ const renderGridTotalPower = (
     `;
 };
 
-const GRID_PHASE_Y = [127, 148, 169];
+const isSet = (id?: string) => !!id && id !== 'none';
 
-// Per-phase grid voltage and current in the free top left corner
-const renderGridPhases = (data: DataDto, config: sunsynkPowerFlowCardConfig) => {
-	const isSet = (id?: string) => !!id && id !== 'none';
+// With per-phase voltages or currents set, the grid icon moves up and the
+// stabilizer block (total, voltage, current and power) takes its place
+const hasStabilizers = (data: DataDto) =>
+	data.gridPhases.some((p) => isSet(p.voltageId) || isSet(p.currentId));
+
+const STABILIZER_ROW_Y = [249, 268, 287];
+
+const renderStabilizers = (data: DataDto, config: sunsynkPowerFlowCardConfig) => {
+	const colour = data.gridColour;
+	const { auto_scale } = config.grid;
 	const format = (state: string) => {
 		const value = parseFloat(state);
 		return Number.isFinite(value) ? Utils.formatNumberLocale(value, 0) : '–';
 	};
-	const value = (
-		id: string,
-		x: number,
-		y: number,
-		state: string,
-		unit: string,
-		entityId?: string,
-	) =>
+	const value = (id: string, x: number, y: number, text: string, entityId) =>
 		isSet(entityId)
 			? svg`
                 <a href="#" @click=${(e) => Utils.handlePopup(e, entityId)}>
                     <text id="${id}" x="${x}" y="${y}" class="st4 right-align"
-                        fill="${data.gridColour}">${format(state)} ${unit}</text>
+                        fill="${colour}">${text}</text>
                 </a>`
 			: '';
+	const powers = [
+		[data.gridPower, config.entities.grid_ct_power_172],
+		[data.gridPowerL2, config.entities.grid_ct_power_L2],
+		[data.gridPowerL3, config.entities.grid_ct_power_L3],
+	];
 
-	const phases = data.gridPhases;
-	if (
-		!config.show_grid ||
-		!phases.some((p) => isSet(p.voltageId) || isSet(p.currentId))
-	) {
-		return '';
-	}
-
-	const frame = svg`
-        <rect x="5" y="116" width="112" height="64" rx="4.5" ry="4.5" fill="none" stroke="${data.gridColour}"/>
-        <path d="M 13 137.5 H 109 M 13 158.5 H 109" stroke="${data.gridColour}" stroke-opacity="0.35" fill="none"/>`;
-
-	const rows = phases.map((phase, i) =>
-		isSet(phase.voltageId) || isSet(phase.currentId)
-			? svg`
-                <text x="13" y="${GRID_PHASE_Y[i] + 1}" class="st3 left-align st5">${phase.name}</text>
-                ${value(`grid-voltage-${phase.name}`, 66, GRID_PHASE_Y[i], phase.voltage.state, UnitOfElectricPotential.VOLT, phase.voltageId)}
-                ${value(`grid-current-${phase.name}`, 109, GRID_PHASE_Y[i], phase.current.state, UnitOfElectricalCurrent.AMPERE, phase.currentId)}`
-			: '',
-	);
-	return [frame, rows];
+	return svg`
+        <rect x="5" y="200" width="168" height="98" rx="4.5" ry="4.5" fill="none" stroke="${colour}"/>
+        <path d="M 13 239.5 H 165 M 13 258.5 H 165 M 13 277.5 H 165" stroke="${colour}" stroke-opacity="0.35" fill="none"/>
+        <g id="stabilizer_icon" fill="none" stroke="${colour}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="20.5" y="204.5" width="22.5" height="24" rx="2.5"/>
+            <path d="M 24.5 231 H 27.5 M 36 231 H 39"/>
+            <path d="M 24.5 216.5 C 26.5 209.5 29.5 209.5 31.75 216.5 S 37 223.5 39 216.5"/>
+        </g>
+        ${data.gridPhases.map((phase, i) => {
+					const y = STABILIZER_ROW_Y[i];
+					const [power, powerId] = powers[i];
+					return svg`
+                <text x="13" y="${y + 1}" class="st3 left-align st5">${phase.name}</text>
+                ${value(`grid-voltage-${phase.name}`, 65, y, `${format(phase.voltage.state)} ${UnitOfElectricPotential.VOLT}`, phase.voltageId)}
+                ${value(`grid-current-${phase.name}`, 105, y, `${format(phase.current.state)} ${UnitOfElectricalCurrent.AMPERE}`, phase.currentId)}
+                ${value(`grid-power-${phase.name}`, 165, y, auto_scale ? `${Utils.convertValue(power, data.decimalPlaces) || 0}` : `${power || 0} ${UnitOfPower.WATT}`, powerId)}`;
+				})}`;
 };
 
 export const renderGridElements = (
@@ -136,6 +139,7 @@ export const renderGridElements = (
 	const { auto_scale, invert_flow } = config.grid;
 
 	const { three_phase } = config.inverter;
+	const stabilizers = hasStabilizers(data);
 
 	const gridFlowKeyPoints = invert_flow
 		? Utils.invertKeyPoints(totalGridPower < 0 ? '1;0' : '0;1')
@@ -167,13 +171,13 @@ export const renderGridElements = (
 				fill="none"
 				stroke="${gridColour}"
 				pointer-events="all"
-				display="${!config.show_grid ? 'none' : 'inline'}"
+				display="${!config.show_grid || stabilizers ? 'none' : 'inline'}"
 			/>
-			${renderGridPhases(data, config)}
+			${stabilizers ? renderStabilizers(data, config) : ''}
 			${renderText(
 				'daily_grid_buy',
 				5,
-				282.1,
+				stabilizers ? 107 : 282.1,
 				!config.show_grid,
 				'st3 left-align',
 				data.gridShowDailyBuy !== true ? 'transparent' : gridColour,
@@ -223,7 +227,7 @@ export const renderGridElements = (
 			<svg id="grid1-flow">
 				${renderPath(
 					'grid-line1',
-					'M 103 218 L 64.5 218',
+					stabilizers ? 'M 31.75 200 L 31.75 174' : 'M 103 218 L 64.5 218',
 					config.show_grid,
 					gridColour,
 					data.gridLineWidth,
@@ -253,7 +257,7 @@ export const renderGridElements = (
 				? svg`
                         <a href="#" @click=${(e) => Utils.handleNavigation(e, config.grid.navigate)}>
                             <g display="${config.show_grid && (config.grid.import_icon || config.grid.disconnected_icon || config.grid.export_icon) ? 'inline' : 'none'}">
-                                <foreignObject x="-0.5" y="187.5" width="70" height="70">
+                                <foreignObject x="-0.5" y="${hasStabilizers(data) ? GRID_ICON_Y : 187.5}" width="70" height="70">
                                     <div xmlns="http://www.w3.org/1999/xhtml" style="position: fixed; width: 70px; height: 70px;">
                                         <ha-icon icon="${data.customGridIcon}" class="grid-icon"></ha-icon>
                                     </div>
@@ -263,7 +267,7 @@ export const renderGridElements = (
 				: svg`
                         <a href="#" @click=${(e) => Utils.handlePopup(e, config.entities.grid_connected_status_194)}>
                             <g display="${config.show_grid && (config.grid.import_icon || config.grid.disconnected_icon || config.grid.export_icon) ? 'inline' : 'none'}">
-                                <foreignObject x="-0.5" y="187.5" width="70" height="70">
+                                <foreignObject x="-0.5" y="${hasStabilizers(data) ? GRID_ICON_Y : 187.5}" width="70" height="70">
                                     <div xmlns="http://www.w3.org/1999/xhtml" style="position: fixed; width: 70px; height: 70px;">
                                         <ha-icon icon="${data.customGridIcon}" class="grid-icon"></ha-icon>
                                     </div>
@@ -273,7 +277,7 @@ export const renderGridElements = (
 			${createTextWithPopup(
 				'daily_grid_buy_value',
 				5,
-				267.9,
+				stabilizers ? 93 : 267.9,
 				!config.show_grid ||
 					data.gridShowDailyBuy !== true ||
 					!data.stateDayGridImport.isValid(),
@@ -364,7 +368,7 @@ export const renderGridElements = (
 				(e) => Utils.handlePopup(e, config.entities.prepaid_units),
 				true,
 			)}
-			${config.show_grid && three_phase
+			${config.show_grid && three_phase && !stabilizers
 				? [
 						[data.gridPower, config.entities.grid_ct_power_172],
 						[data.gridPowerL2, config.entities.grid_ct_power_L2],
