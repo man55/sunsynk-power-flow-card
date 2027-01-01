@@ -1,7 +1,10 @@
 // bat-elements.ts
-import { html, svg } from 'lit';
+import { html } from 'lit';
 import { localize } from '../../../localize/localize';
-import { BatteryIconManager } from '../../../helpers/battery-icon-manager';
+import {
+	BatteryIconManager,
+	batteryLevelColour,
+} from '../../../helpers/battery-icon-manager';
 import { Utils } from '../../../helpers/utils';
 import { DataDto, sunsynkPowerFlowCardConfig } from '../../../types';
 import {
@@ -1502,7 +1505,7 @@ export const renderBatteryElements = (
 								fill="${config.battery.dynamic_colour
 									? `url(#bLg-bat1)`
 									: batteryColour}"
-								d="${config.battery.linear_gradient
+								d="${config.battery.linear_gradient || !config.battery.dynamic_colour
 									? data.battery0
 									: data.batteryIcon}"
 							/>
@@ -1517,15 +1520,13 @@ export const renderBatteryElements = (
 							viewBox="0 0 24 24"
 						>
 							<defs>
-								<linearGradient id="sLg-bat1" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="${BatteryIconManager.SCALE_Y.bottom}" y2="${BatteryIconManager.SCALE_Y.top}">
-									${BatteryIconManager.SCALE.map(
-										([offset, colour]) =>
-											svg`<stop offset="${offset}" stop-color="${colour}" />`,
-									)}
+								<linearGradient id="sLg-bat1" x1="0%" x2="0%" y1="100%" y2="0%">
+									<stop offset="0%" stop-color="red" />
+									<stop offset="100%" stop-color="${data.stopColour}" />
 									<animate
 										attributeName="${config.battery.animate ? 'y2' : 'none'}"
 										dur="6s"
-										values="${BatteryIconManager.SCALE_Y.bottom}; ${BatteryIconManager.SCALE_Y.top}"
+										values="100%; 0%"
 										repeatCount="indefinite"
 									/>
 								</linearGradient>
@@ -1533,8 +1534,10 @@ export const renderBatteryElements = (
 							<path
 								fill="${config.battery.linear_gradient
 									? `url(#sLg-bat1)`
-									: batteryColour}"
-								display="${!config.battery.linear_gradient ? 'none' : 'inline'}"
+									: batteryLevelColour(data.stateBatterySoc.toNum(), batteryColour)}"
+								display="${!config.battery.linear_gradient && config.battery.dynamic_colour
+									? 'none'
+									: 'inline'}"
 								d="${data.batteryCharge}"
 							/>
 						</svg>
@@ -1657,7 +1660,7 @@ export const renderBatteryElements = (
 								fill="${config.battery2.dynamic_colour
 									? `url(#b2Lg)`
 									: battery2Colour}"
-								d="${config.battery2.linear_gradient
+								d="${config.battery2.linear_gradient || !config.battery2.dynamic_colour
 									? data.battery20
 									: data.battery2Icon}"
 							/>
@@ -1673,15 +1676,13 @@ export const renderBatteryElements = (
 						>
 							<defs>
 								<!-- Stable ID for battery2 animated gradient; Shadow DOM scoping prevents collisions across cards -->
-								<linearGradient id="s2Lg" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="${BatteryIconManager.SCALE_Y.bottom}" y2="${BatteryIconManager.SCALE_Y.top}">
-									${BatteryIconManager.SCALE.map(
-										([offset, colour]) =>
-											svg`<stop offset="${offset}" stop-color="${colour}" />`,
-									)}
+								<linearGradient id="s2Lg" x1="0%" x2="0%" y1="100%" y2="0%">
+									<stop offset="0%" stop-color="red" />
+									<stop offset="100%" stop-color="${data.stop2Colour}" />
 									<animate
 										attributeName="${config.battery2.animate ? 'y2' : 'none'}"
 										dur="6s"
-										values="${BatteryIconManager.SCALE_Y.bottom}; ${BatteryIconManager.SCALE_Y.top}"
+										values="100%; 0%"
 										repeatCount="indefinite"
 									/>
 								</linearGradient>
@@ -1689,8 +1690,8 @@ export const renderBatteryElements = (
 							<path
 								fill="${config.battery2.linear_gradient
 									? `url(#s2Lg)`
-									: battery2Colour}"
-								display="${!config.battery2.linear_gradient
+									: batteryLevelColour(data.stateBattery2Soc.toNum(), battery2Colour)}"
+								display="${!config.battery2.linear_gradient && config.battery2.dynamic_colour
 									? 'none'
 									: 'inline'}"
 								d="${data.battery2Charge}"

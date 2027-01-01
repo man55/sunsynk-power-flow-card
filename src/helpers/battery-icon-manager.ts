@@ -23,6 +23,44 @@ const sectionsPath = (count: number): string => {
 	return path;
 };
 
+// From this charge up the sections keep the battery colour; below it they
+// turn yellow, then red. Charges in between are blended.
+const NORMAL_FROM = 60;
+const LOW_COLOURS: [level: number, colour: string][] = [
+	[45, '#F2C230'],
+	[30, '#F0592A'],
+	[15, '#D32F2F'],
+];
+
+const mix = (from: string, to: string, share: number): string => {
+	const channels = (hex: string) =>
+		[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+	const target = channels(to);
+	return `#${channels(from)
+		.map((c, i) =>
+			Math.round(c + (target[i] - c) * share)
+				.toString(16)
+				.padStart(2, '0'),
+		)
+		.join('')}`;
+};
+
+// One colour for all filled sections, depending on the charge
+export const batteryLevelColour = (level: number, normal: string): string => {
+	if (!Number.isFinite(level) || level >= NORMAL_FROM) return normal;
+	let [upperLevel, upper] = [NORMAL_FROM, normal];
+	for (const [lowerLevel, lower] of LOW_COLOURS) {
+		if (level >= lowerLevel) {
+			// Named colours cannot be blended, use the next step instead
+			return /^#[0-9a-f]{6}$/i.test(upper)
+				? mix(upper, lower, (upperLevel - level) / (upperLevel - lowerLevel))
+				: lower;
+		}
+		[upperLevel, upper] = [lowerLevel, lower];
+	}
+	return upper;
+};
+
 export class BatteryIconManager {
 	private static _cache: Map<number, BatteryIcon> = new Map();
 
@@ -34,17 +72,6 @@ export class BatteryIconManager {
 
 	// All sections, drawn faintly so the empty part stays readable
 	static readonly ALL_SECTIONS = sectionsPath(SECTIONS);
-
-	// Charge scale for the sections, fixed to the battery height: the colour of
-	// a section shows its level, so the top colour follows the charge
-	static readonly SCALE_Y = { bottom: BOTTOM, top: TOP };
-	static readonly SCALE: [offset: string, colour: string][] = [
-		['0%', '#d32f2f'],
-		['20%', '#ef6c00'],
-		['45%', '#fbc02d'],
-		['70%', '#7cb342'],
-		['100%', '#2e9e4f'],
-	];
 
 	private static stopColour(level: number): string {
 		if (level >= 85) return 'green';

@@ -10,7 +10,7 @@ What is different from the original:
 - Grid voltage and current per phase: `grid_voltage_L1`, `grid_voltage_L2`, `grid_voltage_L3`, `grid_current_L1`, `grid_current_L2`, `grid_current_L3` under `entities`. Without them the grid side keeps its usual layout.
 - Inverter temperature on the inverter picture.
 - Timer as an on/off switch that asks for confirmation. The load priority indicator is removed.
-- Battery icon with 20 sections, 5% each. With `battery.linear_gradient: true` the sections are coloured from red at the bottom to green at the top.
+- Battery icon with 20 sections, 5% each. All filled sections have one colour: the battery colour from 60% up, turning yellow at 45% and red from 30% down. `battery.linear_gradient: true` or `battery.dynamic_colour: true` bring back the original colouring.
 - With 4 to 6 additional loads, each load has its own row. Top to bottom: loads 1, 2, 5 above the house and 4, 3, 6 below it. Their lines get wider with the power they carry, on the same scale as the main load line (`load.max_power`).
 
 The rest of this page comes from the original project. Its HACS buttons install the original card, not this fork.
