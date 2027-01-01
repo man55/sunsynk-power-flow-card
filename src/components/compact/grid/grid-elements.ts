@@ -6,15 +6,23 @@ import { DataDto, sunsynkPowerFlowCardConfig } from '../../../types';
 import { icons } from '../../../helpers/icons';
 import {
 	UnitOfElectricalCurrent,
-	UnitOfElectricPotential,
 	UnitOfPower,
 	validGridConnected,
 	validGridDisconnected,
 } from '../../../const';
 import { createTextWithPopup, renderText } from '../../../helpers/text-utils';
 import { renderPhasePower } from '../../../helpers/render-phase-power';
+import {
+	hasGridPhases,
+	renderPhaseRows,
+	volts,
+	watts,
+} from '../../../helpers/phase-layout';
 import { renderPath } from '../../../helpers/render-path';
 import { renderCircle } from '../../../helpers/render-circle';
+
+// Icon position when the grid side mirrors the load side
+const MIRRORED_ICON = { x: 4.25, y: 177 };
 
 const renderGridIcons = (data: DataDto, config: sunsynkPowerFlowCardConfig) => {
 	const isGridConnected = validGridConnected.includes(
@@ -28,18 +36,18 @@ const renderGridIcons = (data: DataDto, config: sunsynkPowerFlowCardConfig) => {
 	const gridColour = data.gridColour;
 
 	return svg`
-        <svg id="transmission_on" x="-0.5" y="187.5" width="64.5" height="64.5" viewBox="0 0 24 24">
+        <svg id="transmission_on" x="${hasGridPhases(data) ? MIRRORED_ICON.x : -0.5}" y="${hasGridPhases(data) ? MIRRORED_ICON.y : 187.5}" width="64.5" height="64.5" viewBox="0 0 24 24">
             <path class="${isGridDisconnected ? 'st12' : ''}"
                 fill="${gridColour}"
                 display="${!showGrid || totalGridPower < 0 || config.grid.import_icon ? 'none' : 'inline'}"
                 d="${icons.gridOn}"/>
         </svg>
-        <svg id="transmission_off" x="-0.5" y="187.5" width="64.5" height="64.5" viewBox="0 0 24 24">
+        <svg id="transmission_off" x="${hasGridPhases(data) ? MIRRORED_ICON.x : -0.5}" y="${hasGridPhases(data) ? MIRRORED_ICON.y : 187.5}" width="64.5" height="64.5" viewBox="0 0 24 24">
             <path class="${isGridConnected ? 'st12' : ''}"
                 fill="${data.gridOffColour}" display="${!showGrid || config.grid.disconnected_icon ? 'none' : 'inline'}"
                 d="${icons.gridOff}"/>
         </svg>
-        <svg id="grid_export" x="-0.5" y="187.5" width="64.5" height="64.5" viewBox="0 0 24 24">
+        <svg id="grid_export" x="${hasGridPhases(data) ? MIRRORED_ICON.x : -0.5}" y="${hasGridPhases(data) ? MIRRORED_ICON.y : 187.5}" width="64.5" height="64.5" viewBox="0 0 24 24">
             <path class="${isGridDisconnected ? 'st12' : ''}"
                 fill="${gridColour}"
                 display="${!showGrid || totalGridPower >= 0 || config.grid.export_icon ? 'none' : 'inline'}"
@@ -71,7 +79,7 @@ const renderGridTotalPower = (
 	}
 
 	return svg`
-        <text id="grid_total_power" x="135" y="219.2"
+        <text id="grid_total_power" x="${hasGridPhases(data) ? 139 : 135}" y="219.2"
             display="${!config.show_grid || config.entities.grid_ct_power_172 === 'none' ? 'none' : 'inline'}"
             class="${largeFont !== true ? 'st14' : 'st4'} st8" fill="${gridColour}">
             ${powerValue} ${!auto_scale ? UnitOfPower.WATT : ''}
@@ -79,52 +87,38 @@ const renderGridTotalPower = (
     `;
 };
 
-const GRID_PHASE_Y = [127, 148, 169];
-
-// Per-phase grid voltage and current in the free top left corner
 const renderGridPhases = (data: DataDto, config: sunsynkPowerFlowCardConfig) => {
-	const isSet = (id?: string) => !!id && id !== 'none';
-	const format = (state: string) => {
-		const value = parseFloat(state);
-		return Number.isFinite(value) ? Utils.formatNumberLocale(value, 0) : '–';
-	};
-	const value = (
-		id: string,
-		x: number,
-		y: number,
-		state: string,
-		unit: string,
-		entityId?: string,
-	) =>
-		isSet(entityId)
-			? svg`
-                <a href="#" @click=${(e) => Utils.handlePopup(e, entityId)}>
-                    <text id="${id}" x="${x}" y="${y}" class="st4 right-align"
-                        fill="${data.gridColour}">${format(state)} ${unit}</text>
-                </a>`
-			: '';
+	const colour = data.gridColour;
+	const powers = [
+		[data.gridPower, config.entities.grid_ct_power_172],
+		[data.gridPowerL2, config.entities.grid_ct_power_L2],
+		[data.gridPowerL3, config.entities.grid_ct_power_L3],
+	];
+	const rows = data.gridPhases.map((phase, i) => {
+		const current = parseFloat(phase.current.state);
+		return [
+			{
+				id: 'grid-voltage',
+				x: 62,
+				text: volts(phase.voltage.state),
+				entityId: phase.voltageId,
+			},
+			{
+				id: 'grid-current',
+				x: 104,
+				text: `${Number.isFinite(current) ? Utils.formatNumberLocale(current, 0) : '–'} ${UnitOfElectricalCurrent.AMPERE}`,
+				entityId: phase.currentId,
+			},
+			{
+				id: 'grid-power',
+				x: 173,
+				text: watts(powers[i][0], config.grid.auto_scale, data.decimalPlaces),
+				entityId: powers[i][1] as string,
+			},
+		];
+	});
 
-	const phases = data.gridPhases;
-	if (
-		!config.show_grid ||
-		!phases.some((p) => isSet(p.voltageId) || isSet(p.currentId))
-	) {
-		return '';
-	}
-
-	const frame = svg`
-        <rect x="5" y="116" width="112" height="64" rx="4.5" ry="4.5" fill="none" stroke="${data.gridColour}"/>
-        <path d="M 13 137.5 H 109 M 13 158.5 H 109" stroke="${data.gridColour}" stroke-opacity="0.35" fill="none"/>`;
-
-	const rows = phases.map((phase, i) =>
-		isSet(phase.voltageId) || isSet(phase.currentId)
-			? svg`
-                <text x="13" y="${GRID_PHASE_Y[i] + 1}" class="st3 left-align st5">${phase.name}</text>
-                ${value(`grid-voltage-${phase.name}`, 66, GRID_PHASE_Y[i], phase.voltage.state, UnitOfElectricPotential.VOLT, phase.voltageId)}
-                ${value(`grid-current-${phase.name}`, 109, GRID_PHASE_Y[i], phase.current.state, UnitOfElectricalCurrent.AMPERE, phase.currentId)}`
-			: '',
-	);
-	return [frame, rows];
+	return renderPhaseRows(5, rows, colour);
 };
 
 export const renderGridElements = (
@@ -136,6 +130,7 @@ export const renderGridElements = (
 	const { auto_scale, invert_flow } = config.grid;
 
 	const { three_phase } = config.inverter;
+	const mirrored = hasGridPhases(data);
 
 	const gridFlowKeyPoints = invert_flow
 		? Utils.invertKeyPoints(totalGridPower < 0 ? '1;0' : '0;1')
@@ -158,7 +153,7 @@ export const renderGridElements = (
 				: 'inline'};"
 		>
 			<rect
-				x="103"
+				x="${mirrored ? 104 : 103}"
 				y="203.5"
 				width="70"
 				height="30"
@@ -169,11 +164,11 @@ export const renderGridElements = (
 				pointer-events="all"
 				display="${!config.show_grid ? 'none' : 'inline'}"
 			/>
-			${renderGridPhases(data, config)}
+			${config.show_grid && mirrored ? renderGridPhases(data, config) : ''}
 			${renderText(
 				'daily_grid_buy',
 				5,
-				282.1,
+				mirrored ? 173 : 282.1,
 				!config.show_grid,
 				'st3 left-align',
 				data.gridShowDailyBuy !== true ? 'transparent' : gridColour,
@@ -183,7 +178,7 @@ export const renderGridElements = (
 			${renderText(
 				'daily_grid_sell',
 				5,
-				179,
+				mirrored ? 145 : 179,
 				!config.show_grid,
 				'st3 left-align',
 				data.gridShowDailySell !== true ? 'transparent' : gridColour,
@@ -193,7 +188,7 @@ export const renderGridElements = (
 			${renderText(
 				'grid_name',
 				5,
-				config.grid.show_daily_buy ? '294' : '267',
+				mirrored ? '298' : config.grid.show_daily_buy ? '294' : '267',
 				!config.show_grid,
 				'st3 st8 left-align',
 				gridColour,
@@ -203,7 +198,9 @@ export const renderGridElements = (
 			<svg id="grid-flow">
 				${renderPath(
 					'grid-line',
-					config.wide ? 'M 173 218 L 287 218' : 'M 173 218 L 214 218',
+					config.wide
+						? `M ${mirrored ? 174 : 173} 218 L 287 218`
+						: `M ${mirrored ? 174 : 173} 218 L 214 218`,
 					config.show_grid,
 					gridColour,
 					data.gridLineWidth,
@@ -223,7 +220,7 @@ export const renderGridElements = (
 			<svg id="grid1-flow">
 				${renderPath(
 					'grid-line1',
-					'M 103 218 L 64.5 218',
+					mirrored ? 'M 104 218 L 68 218' : 'M 103 218 L 64.5 218',
 					config.show_grid,
 					gridColour,
 					data.gridLineWidth,
@@ -253,7 +250,7 @@ export const renderGridElements = (
 				? svg`
                         <a href="#" @click=${(e) => Utils.handleNavigation(e, config.grid.navigate)}>
                             <g display="${config.show_grid && (config.grid.import_icon || config.grid.disconnected_icon || config.grid.export_icon) ? 'inline' : 'none'}">
-                                <foreignObject x="-0.5" y="187.5" width="70" height="70">
+                                <foreignObject x="${hasGridPhases(data) ? MIRRORED_ICON.x : -0.5}" y="${hasGridPhases(data) ? MIRRORED_ICON.y : 187.5}" width="70" height="70">
                                     <div xmlns="http://www.w3.org/1999/xhtml" style="position: fixed; width: 70px; height: 70px;">
                                         <ha-icon icon="${data.customGridIcon}" class="grid-icon"></ha-icon>
                                     </div>
@@ -263,7 +260,7 @@ export const renderGridElements = (
 				: svg`
                         <a href="#" @click=${(e) => Utils.handlePopup(e, config.entities.grid_connected_status_194)}>
                             <g display="${config.show_grid && (config.grid.import_icon || config.grid.disconnected_icon || config.grid.export_icon) ? 'inline' : 'none'}">
-                                <foreignObject x="-0.5" y="187.5" width="70" height="70">
+                                <foreignObject x="${hasGridPhases(data) ? MIRRORED_ICON.x : -0.5}" y="${hasGridPhases(data) ? MIRRORED_ICON.y : 187.5}" width="70" height="70">
                                     <div xmlns="http://www.w3.org/1999/xhtml" style="position: fixed; width: 70px; height: 70px;">
                                         <ha-icon icon="${data.customGridIcon}" class="grid-icon"></ha-icon>
                                     </div>
@@ -273,7 +270,7 @@ export const renderGridElements = (
 			${createTextWithPopup(
 				'daily_grid_buy_value',
 				5,
-				267.9,
+				mirrored ? 159 : 267.9,
 				!config.show_grid ||
 					data.gridShowDailyBuy !== true ||
 					!data.stateDayGridImport.isValid(),
@@ -286,7 +283,7 @@ export const renderGridElements = (
 			${createTextWithPopup(
 				'daily_grid_sell_value',
 				5,
-				165,
+				mirrored ? 131 : 165,
 				!config.show_grid ||
 					data.gridShowDailySell !== true ||
 					!data.stateDayGridExport.isValid(),
@@ -299,7 +296,7 @@ export const renderGridElements = (
 			${createTextWithPopup(
 				'max_sell_power',
 				5,
-				150,
+				mirrored ? 116 : 150,
 				!config.show_grid ||
 					!data.stateMaxSellPower.isValid ||
 					!config.entities?.max_sell_power,
@@ -364,7 +361,7 @@ export const renderGridElements = (
 				(e) => Utils.handlePopup(e, config.entities.prepaid_units),
 				true,
 			)}
-			${config.show_grid && three_phase
+			${config.show_grid && three_phase && !mirrored
 				? [
 						[data.gridPower, config.entities.grid_ct_power_172],
 						[data.gridPowerL2, config.entities.grid_ct_power_L2],

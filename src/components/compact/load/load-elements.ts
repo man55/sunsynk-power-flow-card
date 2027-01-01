@@ -12,6 +12,12 @@ import { renderIcon } from '../../../helpers/render-icon';
 import { renderStaticLoadIcon } from '../../shared/load/render-static-load-icon';
 import { getCompactLayoutIconConfigs } from '../../shared/load/icon-configs';
 import { createTextWithPopup, renderText } from '../../../helpers/text-utils';
+import {
+	hasGridPhases,
+	renderPhaseRows,
+	volts,
+	watts,
+} from '../../../helpers/phase-layout';
 import { renderPath } from '../../../helpers/render-path';
 import { renderCircle } from '../../../helpers/render-circle';
 
@@ -42,9 +48,32 @@ export const renderLoadElements = (
 		dynamic_colour,
 	} = config.load;
 
+	const mirrored = hasGridPhases(data) && !!config.inverter.three_phase;
+	const phaseRows = [
+		[data.inverterVoltage, 'inverter_voltage_154', data.loadPowerL1, 'load_power_L1'],
+		[data.inverterVoltageL2, 'inverter_voltage_L2', data.loadPowerL2, 'load_power_L2'],
+		[data.inverterVoltageL3, 'inverter_voltage_L3', data.loadPowerL3, 'load_power_L3'],
+	].map(([voltage, voltageKey, power, powerKey]) => [
+		{
+			id: 'load-voltage',
+			x: 330,
+			text: volts(voltage as string),
+			entityId: config.entities?.[voltageKey as string],
+		},
+		{
+			id: 'load-power',
+			x: 389,
+			text: watts(power as string, auto_scale, decimalPlaces),
+			entityId: config.entities?.[powerKey as string],
+		},
+	]);
+
 	return html`
 		<!-- Load Elements -->
 		<svg id="Load" style="overflow: visible" x="${config.wide ? '30%' : '0%'}">
+			${mirrored
+				? renderPhaseRows(279, phaseRows, loadColour)
+				: ''}
 			<rect
 				x="304"
 				y="203.5"
@@ -293,14 +322,14 @@ export const renderLoadElements = (
 			${renderText(
 				'daily_load',
 				[2, 3, 4, 5, 6].includes(additionalLoad) ? '365' : '412',
-				[2, 3, 4, 5, 6].includes(additionalLoad) ? '189' : '282.1',
+				[2, 3, 4, 5, 6].includes(additionalLoad) ? (mirrored ? '173' : '189') : '282.1',
 				!data.loadShowDaily,
 				'st3 left-align',
 				loadColour,
 				config.load.label_daily_load || localize('common.daily_load'),
 				true,
 			)}
-			${config.inverter.three_phase
+			${config.inverter.three_phase && !mirrored
 				? [
 						[data.loadPowerL1, config.entities?.load_power_L1],
 						[data.loadPowerL2, config.entities?.load_power_L2],
@@ -481,7 +510,7 @@ export const renderLoadElements = (
 			${createTextWithPopup(
 				'daily_load_value',
 				[2, 3, 4, 5, 6].includes(additionalLoad) ? '365' : '412',
-				[2, 3, 4, 5, 6].includes(additionalLoad) ? '175' : '267.9',
+				[2, 3, 4, 5, 6].includes(additionalLoad) ? (mirrored ? '159' : '175') : '267.9',
 				!data.loadShowDaily || !data.stateDayLoadEnergy.isValid(),
 				'st10 left-align',
 				loadColour,

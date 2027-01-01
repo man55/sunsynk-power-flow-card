@@ -1,5 +1,5 @@
 // bat-elements.ts
-import { html } from 'lit';
+import { html, svg } from 'lit';
 import { localize } from '../../../localize/localize';
 import { BatteryIconManager } from '../../../helpers/battery-icon-manager';
 import { Utils } from '../../../helpers/utils';
@@ -1517,13 +1517,15 @@ export const renderBatteryElements = (
 							viewBox="0 0 24 24"
 						>
 							<defs>
-								<linearGradient id="sLg-bat1" x1="0%" x2="0%" y1="100%" y2="0%">
-									<stop offset="0%" stop-color="red" />
-									<stop offset="100%" stop-color="${data.stopColour}" />
+								<linearGradient id="sLg-bat1" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="${BatteryIconManager.SCALE_Y.bottom}" y2="${BatteryIconManager.SCALE_Y.top}">
+									${BatteryIconManager.SCALE.map(
+										([offset, colour]) =>
+											svg`<stop offset="${offset}" stop-color="${colour}" />`,
+									)}
 									<animate
 										attributeName="${config.battery.animate ? 'y2' : 'none'}"
 										dur="6s"
-										values="100%; 0%"
+										values="${BatteryIconManager.SCALE_Y.bottom}; ${BatteryIconManager.SCALE_Y.top}"
 										repeatCount="indefinite"
 									/>
 								</linearGradient>
@@ -1671,13 +1673,15 @@ export const renderBatteryElements = (
 						>
 							<defs>
 								<!-- Stable ID for battery2 animated gradient; Shadow DOM scoping prevents collisions across cards -->
-								<linearGradient id="s2Lg" x1="0%" x2="0%" y1="100%" y2="0%">
-									<stop offset="0%" stop-color="red" />
-									<stop offset="100%" stop-color="${data.stop2Colour}" />
+								<linearGradient id="s2Lg" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="${BatteryIconManager.SCALE_Y.bottom}" y2="${BatteryIconManager.SCALE_Y.top}">
+									${BatteryIconManager.SCALE.map(
+										([offset, colour]) =>
+											svg`<stop offset="${offset}" stop-color="${colour}" />`,
+									)}
 									<animate
 										attributeName="${config.battery2.animate ? 'y2' : 'none'}"
 										dur="6s"
-										values="100%; 0%"
+										values="${BatteryIconManager.SCALE_Y.bottom}; ${BatteryIconManager.SCALE_Y.top}"
 										repeatCount="indefinite"
 									/>
 								</linearGradient>

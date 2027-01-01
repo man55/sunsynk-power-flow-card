@@ -14,7 +14,12 @@ import {
 	UnitOfElectricPotential,
 } from '../../../const';
 import { globalData } from '../../../helpers/globals';
+import { hasGridPhases } from '../../../helpers/phase-layout';
 import { createTextWithPopup, renderText } from '../../../helpers/text-utils';
+
+// mdi:thermometer
+const THERMOMETER =
+	'M15 13V5A3 3 0 0 0 9 5V13A5 5 0 1 0 15 13M12 4A1 1 0 0 1 13 5V8H11V5A1 1 0 0 1 12 4Z';
 
 export const renderInverterElements = (
 	data: DataDto,
@@ -185,6 +190,16 @@ export const renderInverterElements = (
 							href="${inverterImg}"
 							preserveAspectRatio="none"/>`,
 			)}
+			${config.entities?.radiator_temp_91 && data.stateRadiatorTemp.isValid()
+				? svg`
+                    <a href="#" @click=${(e) => Utils.handlePopup(e, config.entities.radiator_temp_91)}>
+                        <rect x="216" y="222" width="46" height="22" fill="transparent" pointer-events="all"/>
+                        <svg x="218" y="225.5" width="14" height="14" viewBox="0 0 24 24">
+                            <path d="${THERMOMETER}" fill="#3c3c3c"/>
+                        </svg>
+                        <text id="ac_temp" x="231" y="233" class="st14 left-align st8" fill="#3c3c3c">${Utils.formatNumberLocale(data.stateRadiatorTemp.toNum(1), 1)}°</text>
+                    </a>`
+				: ''}
 			<a
 				href="#"
 				@click=${(e) => Utils.handlePopup(e, data.inverterProg.entityID)}
@@ -236,7 +251,8 @@ export const renderInverterElements = (
 				'inverter_voltage_154',
 				270.2,
 				168.2,
-				config.entities.inverter_voltage_154 === 'none' ||
+				(three_phase && hasGridPhases(data)) ||
+					config.entities.inverter_voltage_154 === 'none' ||
 					!config.entities.inverter_voltage_154,
 				'st3 left-align',
 				inverterColour,
@@ -289,18 +305,6 @@ export const renderInverterElements = (
 					` ${UnitOfElectricalCurrent.AMPERE}`,
 				(e) => Utils.handlePopup(e, config.entities.inverter_current_164),
 				true,
-			)}
-			${createTextWithPopup(
-				'ac_temp',
-				173,
-				168.2,
-				!!(
-					config.entities?.radiator_temp_91 && data.stateRadiatorTemp.isValid()
-				),
-				'st3 left-align',
-				inverterColour,
-				`AC: ${Utils.formatNumberLocale(data.stateRadiatorTemp.toNum(1), 1)}°`,
-				(e) => Utils.handlePopup(e, config.entities.radiator_temp_91),
 			)}
 			${createTextWithPopup(
 				'dc_temp',

@@ -1921,6 +1921,16 @@ export class SunsynkPowerFlowCard extends LitElement {
 					maxLineWidth,
 					minLineWidth,
 				);
+		// Additional load rows use the same scale as the main load line
+		const loadRowLineWidth = (power: number) =>
+			!config.load.max_power
+				? minLineWidth
+				: this.dynamicLineWidth(
+						power,
+						loadMaxPower.toNum() || Math.abs(essentialPower),
+						maxLineWidth,
+						minLineWidth,
+					);
 		const auxLineWidth = !config.load.max_power
 			? minLineWidth
 			: this.dynamicLineWidth(
@@ -2663,6 +2673,7 @@ export class SunsynkPowerFlowCard extends LitElement {
 			pv5LineWidth,
 			pv6LineWidth,
 			gridLineWidth,
+			loadRowLineWidth,
 			pv1PowerWatts,
 			pv2PowerWatts,
 			pv3PowerWatts,
