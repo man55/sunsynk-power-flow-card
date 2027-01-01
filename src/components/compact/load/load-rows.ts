@@ -48,20 +48,47 @@ const renderRowIcon = (
 	return result instanceof Promise ? until(result.then(draw), '') : draw(result);
 };
 
-const renderBus = (rows: typeof ROWS, colour: string) => {
-	const ys = rows.map(([, y]) => y);
-	const top = Math.min(...ys);
-	const bottom = Math.max(...ys);
-	const corner = BUS_X - BUS_RADIUS;
-	const path =
-		`M${BOX_RIGHT} ${top}H${corner}Q${BUS_X} ${top} ${BUS_X} ${top + BUS_RADIUS}` +
-		`V${bottom - BUS_RADIUS}Q${BUS_X} ${bottom} ${corner} ${bottom}H${BOX_RIGHT}` +
-		`M${HOUSE_X} ${HOUSE_Y}H${BUS_X}` +
-		ys
-			.filter((y) => y !== top && y !== bottom)
-			.map((y) => `M${BUS_X} ${y}H${BOX_RIGHT}`)
-			.join('');
-	return svg`<path id="es-load-bus" d="${path}" fill="none" stroke="${colour}" stroke-width="1"/>`;
+// Every stretch is as wide as the power it carries: a row carries its own
+// load, the vertical line the sum of the rows further away from the house
+const renderBus = (
+	rows: typeof ROWS,
+	power: (load: number) => number,
+	lineWidth: (power: number) => number,
+	colour: string,
+) => {
+	const line = (d: string, watts: number) =>
+		svg`<path d="${d}" stroke-width="${lineWidth(watts)}"/>`;
+	let total = 0;
+
+	const branch = (side: typeof ROWS, direction: 1 | -1) => {
+		let sum = 0;
+		return side.map(([load, y], i) => {
+			const own = power(load);
+			const next = side[i + 1]?.[1] ?? HOUSE_Y;
+			sum += own;
+			total += own;
+			return i === 0
+				? line(
+						`M${BOX_RIGHT} ${y}H${BUS_X - BUS_RADIUS}Q${BUS_X} ${y} ${BUS_X} ${y + direction * BUS_RADIUS}V${next}`,
+						own,
+					)
+				: [
+						line(`M${BOX_RIGHT} ${y}H${BUS_X}`, own),
+						line(`M${BUS_X} ${y}V${next}`, sum),
+					];
+		});
+	};
+
+	// Both sides from the outermost row towards the house
+	const above = branch(
+		rows.filter(([, y]) => y < HOUSE_Y),
+		1,
+	);
+	const below = branch(rows.filter(([, y]) => y > HOUSE_Y).reverse(), -1);
+
+	return svg`<g id="es-load-bus" fill="none" stroke="${colour}">
+        ${above}${below}${line(`M${HOUSE_X} ${HOUSE_Y}H${BUS_X}`, total)}
+    </g>`;
 };
 
 // Additional loads of the 4-6 load layouts, one per row: icon, then power
@@ -89,5 +116,12 @@ export const renderLoadRows = (
                 </text>
             </a>`;
 	});
-	return [renderBus(visible, data.loadColour), rows];
+	const power = (load: number) => {
+		const state = data[`stateEssentialLoad${load}`];
+		return state?.isValid() ? Math.abs(state.toPower()) || 0 : 0;
+	};
+	return [
+		renderBus(visible, power, data.loadRowLineWidth, data.loadColour),
+		rows,
+	];
 };

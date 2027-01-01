@@ -490,6 +490,7 @@ export interface DataDto {
 	pv5LineWidth;
 	pv6LineWidth;
 	gridLineWidth;
+	loadRowLineWidth: (power: number) => number;
 	pv1PowerWatts;
 	pv2PowerWatts;
 	pv3PowerWatts;

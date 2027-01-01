@@ -35,6 +35,17 @@ export class BatteryIconManager {
 	// All sections, drawn faintly so the empty part stays readable
 	static readonly ALL_SECTIONS = sectionsPath(SECTIONS);
 
+	// Charge scale for the sections, fixed to the battery height: the colour of
+	// a section shows its level, so the top colour follows the charge
+	static readonly SCALE_Y = { bottom: BOTTOM, top: TOP };
+	static readonly SCALE: [offset: string, colour: string][] = [
+		['0%', '#d32f2f'],
+		['20%', '#ef6c00'],
+		['45%', '#fbc02d'],
+		['70%', '#7cb342'],
+		['100%', '#2e9e4f'],
+	];
+
 	private static stopColour(level: number): string {
 		if (level >= 85) return 'green';
 		if (level >= 75) return '#9ACD32';
